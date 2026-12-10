@@ -10,7 +10,7 @@ function StudentWorkspaceLayout({ title, breadcrumb, children }) {
     const links = [
         { to: '/dashboard', label: 'Dashboard', icon: '\u2302', end: true },
         { to: '/academics', label: 'Academics', icon: '\u25A4' },
-        { to: '/skills', label: 'Career Roadmaps', icon: '\u25C7' },
+        { to: '/roadmaps', label: 'Career Roadmaps', icon: '\u25C7' },
         { to: '/revisions', label: 'Revisions', icon: '\u21BB', end: true },
         { to: '/explore', label: 'Explore', icon: '\u2315' },
         { to: '/settings/preferences', label: 'Settings', icon: '\u2699' },

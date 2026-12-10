@@ -1,9 +1,10 @@
 
 /* ========================================
-   BUDDY NAVBAR — PREMIUM CHARCOAL
+   BUDDY NAVBAR â€” PREMIUM CHARCOAL
 ======================================== */
 
-header {
+header.navbar-visible,
+header.navbar-hidden {
     position: fixed;
     top: 0;
     left: 0;
@@ -72,7 +73,7 @@ padding-left: 20px;
     line-height: 1;
 }
 
-/* Text logo — retained if needed */
+/* Text logo â€” retained if needed */
 
 .brand-name {
     font-family: 'Outfit', sans-serif;
@@ -948,3 +949,4 @@ background: #f0f4f1;
         font-size: 0.8rem;
     }
 }
+

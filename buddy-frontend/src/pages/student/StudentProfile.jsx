@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
     ArrowLeft,
@@ -11,6 +11,7 @@ import {
     UserRound,
 } from 'lucide-react'
 import './StudentProfile.css'
+import StudentProfileSetup from './StudentProfileSetup'
 
 const API_URL = '/api/students/me'
 
@@ -23,6 +24,7 @@ const getInitials = (firstName = '', lastName = '') =>
 
 export default function StudentProfile() {
     const [profile, setProfile] = useState(null)
+    const [profileMissing, setProfileMissing] = useState(false)
     const [form, setForm] = useState({
         bio: '',
         profilePictureUrl: '',
@@ -53,7 +55,8 @@ export default function StudentProfile() {
 
                 if (!response.ok) {
                     if (response.status === 404) {
-                        throw new Error('Your student profile was not found.')
+                        setProfileMissing(true)
+                        return
                     }
                     if (response.status === 401) {
                         throw new Error('Your session has expired. Please log in again.')
@@ -150,6 +153,19 @@ export default function StudentProfile() {
         }
     }
 
+    const handleProfileCreated = (createdProfile) => {
+        setProfile(createdProfile)
+        setProfileMissing(false)
+        setForm({
+            bio: createdProfile.bio ?? '',
+            profilePictureUrl: createdProfile.profilePictureUrl ?? '',
+            linkedinUrl: createdProfile.linkedinUrl ?? '',
+            githubUrl: createdProfile.githubUrl ?? '',
+            portfolioUrl: createdProfile.portfolioUrl ?? '',
+        })
+        setError('')
+    }
+
     if (loading) {
         return (
             <main className="student-profile-page">
@@ -159,6 +175,10 @@ export default function StudentProfile() {
                 </div>
             </main>
         )
+    }
+
+    if (!profile && profileMissing) {
+        return <StudentProfileSetup onCreated={handleProfileCreated} />
     }
 
     if (error && !profile) {

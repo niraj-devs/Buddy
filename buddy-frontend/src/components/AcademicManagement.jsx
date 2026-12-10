@@ -423,7 +423,7 @@ function AcademicManagement() {
                     </div>
                     <div className="academic-overview-stat">
                         <span>Available Subjects</span>
-                        <strong>{selectedSemester ? subjects.length : 'ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â'}</strong>
+                        <strong>{selectedSemester ? subjects.length : '—'}</strong>``
                     </div>
                 </div>
             </div>

@@ -497,3 +497,44 @@ html[data-buddy-theme="dark"] .student-profile-page .profile-readonly-grid > div
 background: #222f27;
 border-color: var(--profile-border);
 }
+
+/* Student profile setup dropdowns */
+.profile-field select {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid #dfe6e0;
+    border-radius: 10px;
+    outline: none;
+    background: #ffffff;
+    color: #17251f;
+    font: inherit;
+    font-size: 14px;
+}
+
+.profile-field select:focus {
+    border-color: #5c9975;
+    box-shadow: 0 0 0 3px rgba(35, 107, 75, 0.09);
+}
+
+.profile-field select:disabled {
+    background: #f2f4f2;
+    color: #89938c;
+    cursor: not-allowed;
+}
+
+.profile-section-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+html[data-buddy-theme="dark"] .student-profile-page .profile-field select {
+    color: var(--profile-text);
+    background: #121914;
+    border-color: var(--profile-border);
+}
+
+html[data-buddy-theme="dark"] .student-profile-page .profile-field select:disabled {
+    background: #222f27;
+}

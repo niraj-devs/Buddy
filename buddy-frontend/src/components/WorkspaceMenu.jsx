@@ -5,8 +5,9 @@ import './WorkspaceMenu.css'
 const items = [
     { to: '/dashboard', label: 'Dashboard' },
     { to: '/academics', label: 'Academics' },
-    { to: '/skills', label: 'Career Roadmaps' },
+    { to: '/roadmaps', label: 'Career Roadmaps' },
     { to: '/revisions', label: 'Revisions' },
+    { to: '/opportunities', label: 'Opportunities' },
     { to: '/explore', label: 'Explore' },
     { to: '/settings/preferences', label: 'Settings' },
 ]
@@ -66,7 +67,7 @@ function WorkspaceMenu() {
                         onClick={() => setOpen(false)}
                         aria-label="Close menu"
                     >
-                        ×
+                        Ã—
                     </button>
                 </div>
 

@@ -21,8 +21,8 @@ function Navbar() {
         location.pathname === '/login' ||
         location.pathname === '/register'
 
-    const isDashboard = ['/dashboard', '/revisions', '/academics', '/skills', '/explore'].includes(location.pathname)
-    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/explore', '/settings', '/settings/preferences'].includes(location.pathname)
+    const isDashboard = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities'].includes(location.pathname)
+    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities', '/settings', '/settings/preferences'].includes(location.pathname)
 
     const getStoredValue = (key) =>
         localStorage.getItem(key) || sessionStorage.getItem(key)
@@ -36,7 +36,7 @@ function Navbar() {
     )
 
     useEffect(() => {
-    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/explore', '/settings', '/settings/preferences'].includes(location.pathname)
+    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities', '/settings', '/settings/preferences'].includes(location.pathname)
 
 
     if (isAppPage) {
@@ -348,3 +348,4 @@ const [firstName, setFirstName] = useState(
 }
 
 export default Navbar
+

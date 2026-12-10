@@ -1,6 +1,7 @@
 import GoalManagement from './components/GoalManagement'
 import AcademicManagement from './components/AcademicManagement'
 import RevisionManagement from './components/RevisionManagement'
+import Opportunities from './components/Opportunities'
 
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 
@@ -18,6 +19,7 @@ import Register from "./pages/auth/Register";
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import Dashboard from './components/Dashboard'
 import SkillsManagement from './components/SkillsManagement'
+import CareerRoadmaps from './components/CareerRoadmaps'
 import StudentProfile from './pages/student/StudentProfile'
 import Settings from './pages/settings/Settings'
 
@@ -54,9 +56,11 @@ function AppContent() {
                       <Route path="/explore" element={<Explore />} />
                       <Route path="/dashboard" element={<Dashboard />} />
                       <Route path="/skills" element={<SkillsManagement />} />
+                      <Route path="/roadmaps" element={<CareerRoadmaps />} />
                       <Route path="/academics" element={<AcademicManagement />} />
                       <Route path="/goals" element={<GoalManagement />} />
                       <Route path="/revisions" element={<RevisionManagement />} />
+                      <Route path="/opportunities" element={<Opportunities />} />
                       <Route path="/settings" element={<StudentProfile />} />
                       <Route path="/settings/preferences" element={<Settings />} />
                       </Route>
@@ -80,3 +84,4 @@ function App() {
 }
 
 export default App
+
