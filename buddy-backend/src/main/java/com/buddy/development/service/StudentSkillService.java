@@ -132,7 +132,7 @@ public class StudentSkillService {
                         "Skill not found"
                 ));
 
-        if (!skillUnlockService.isSkillUnlocked(student.getId(), skillId)) {
+        if (!skillUnlockService.isSkillUnlocked(email, skillId)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Skill is locked. Complete its prerequisites first."
