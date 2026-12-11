@@ -8,6 +8,7 @@ const items = [
     { to: '/roadmaps', label: 'Career Roadmaps' },
     { to: '/revisions', label: 'Revisions' },
     { to: '/opportunities', label: 'Opportunities' },
+    { to: '/projects', label: 'My Projects' },
     { to: '/explore', label: 'Explore' },
     { to: '/settings/preferences', label: 'Settings' },
 ]

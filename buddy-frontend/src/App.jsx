@@ -2,6 +2,7 @@ import GoalManagement from './components/GoalManagement'
 import AcademicManagement from './components/AcademicManagement'
 import RevisionManagement from './components/RevisionManagement'
 import Opportunities from './components/Opportunities'
+import Projects from './components/Projects'
 
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 
@@ -61,6 +62,7 @@ function AppContent() {
                       <Route path="/goals" element={<GoalManagement />} />
                       <Route path="/revisions" element={<RevisionManagement />} />
                       <Route path="/opportunities" element={<Opportunities />} />
+                      <Route path="/projects" element={<Projects />} />
                       <Route path="/settings" element={<StudentProfile />} />
                       <Route path="/settings/preferences" element={<Settings />} />
                       </Route>
