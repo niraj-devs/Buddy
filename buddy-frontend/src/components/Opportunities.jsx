@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
     getOpportunities,
     getOpportunityRecommendations,
@@ -17,15 +17,27 @@ const TYPES = [
     'OTHER',
 ]
 
+const INITIAL_FILTERS = {
+    location: '',
+    workMode: '',
+    deadlineFrom: '',
+    deadlineTo: '',
+    skillId: '',
+}
+
 function Opportunities() {
     const [opportunities, setOpportunities] = useState([])
     const [recommendations, setRecommendations] = useState([])
     const [alternatives, setAlternatives] = useState([])
     const [filter, setFilter] = useState('ALL')
+    const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS)
+    const [appliedFilters, setAppliedFilters] = useState(INITIAL_FILTERS)
     const [selectedId, setSelectedId] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [recommendationError, setRecommendationError] = useState('')
+
+    const hasAdvancedFilters = Object.values(appliedFilters).some(Boolean)
 
     useEffect(() => {
         const controller = new AbortController()
@@ -34,10 +46,15 @@ function Opportunities() {
             setLoading(true)
             setError('')
 
+            const filters = {
+                type: filter,
+                ...appliedFilters,
+            }
+
             try {
                 const [allResult, recommendationResult] = await Promise.allSettled([
-                    getOpportunities(filter, controller.signal),
-                    filter === 'ALL'
+                    getOpportunities(filters, controller.signal),
+                    filter === 'ALL' && !hasAdvancedFilters
                         ? getOpportunityRecommendations(controller.signal)
                         : Promise.resolve(null),
                 ])
@@ -77,7 +94,7 @@ function Opportunities() {
 
         loadOpportunities()
         return () => controller.abort()
-    }, [filter])
+    }, [filter, appliedFilters, hasAdvancedFilters])
 
     const recommendationMap = useMemo(() => {
         const map = new Map()
@@ -86,6 +103,36 @@ function Opportunities() {
         })
         return map
     }, [recommendations, alternatives])
+
+    const updateDraftFilter = (key, value) => {
+        setDraftFilters(previous => ({
+            ...previous,
+            [key]: value,
+        }))
+    }
+
+    const applyFilters = event => {
+        event.preventDefault()
+
+        if (
+            draftFilters.deadlineFrom &&
+            draftFilters.deadlineTo &&
+            draftFilters.deadlineFrom > draftFilters.deadlineTo
+        ) {
+            setError('The start deadline must be earlier than the end deadline.')
+            return
+        }
+
+        setSelectedId(null)
+        setAppliedFilters({ ...draftFilters })
+    }
+
+    const clearFilters = () => {
+        setDraftFilters({ ...INITIAL_FILTERS })
+        setAppliedFilters({ ...INITIAL_FILTERS })
+        setSelectedId(null)
+        setError('')
+    }
 
     return (
         <main className="opportunities-page">
@@ -97,7 +144,7 @@ function Opportunities() {
                 </div>
             </header>
 
-            {filter === 'ALL' && (
+            {filter === 'ALL' && !hasAdvancedFilters && (
                 <section className="opportunities-section">
                     <div className="opportunities-section-heading">
                         <div>
@@ -134,11 +181,11 @@ function Opportunities() {
                 <div className="opportunities-section-heading">
                     <div>
                         <h2>Explore opportunities</h2>
-                        <p>Browse currently active opportunities.</p>
+                        <p>Browse and filter currently active opportunities.</p>
                     </div>
                 </div>
 
-                <div className="opportunity-filters" aria-label="Filter opportunities">
+                <div className="opportunity-filters" aria-label="Filter by opportunity type">
                     {TYPES.map(type => (
                         <button
                             key={type}
@@ -154,11 +201,86 @@ function Opportunities() {
                     ))}
                 </div>
 
+                <form className="opportunity-search-filters" onSubmit={applyFilters}>
+                    <div className="opportunity-filter-field">
+                        <label htmlFor="opportunity-location">Location</label>
+                        <input
+                            id="opportunity-location"
+                            type="text"
+                            placeholder="e.g. India"
+                            value={draftFilters.location}
+                            onChange={event => updateDraftFilter('location', event.target.value)}
+                        />
+                    </div>
+
+                    <div className="opportunity-filter-field">
+                        <label htmlFor="opportunity-work-mode">Work mode</label>
+                        <select
+                            id="opportunity-work-mode"
+                            value={draftFilters.workMode}
+                            onChange={event => updateDraftFilter('workMode', event.target.value)}
+                        >
+                            <option value="">All work modes</option>
+                            <option value="REMOTE">Remote</option>
+                            <option value="HYBRID">Hybrid</option>
+                            <option value="ONSITE">Onsite</option>
+                        </select>
+                    </div>
+
+                    <div className="opportunity-filter-field">
+                        <label htmlFor="opportunity-deadline-from">Deadline from</label>
+                        <input
+                            id="opportunity-deadline-from"
+                            type="datetime-local"
+                            value={draftFilters.deadlineFrom}
+                            onChange={event => updateDraftFilter('deadlineFrom', event.target.value)}
+                        />
+                    </div>
+
+                    <div className="opportunity-filter-field">
+                        <label htmlFor="opportunity-deadline-to">Deadline to</label>
+                        <input
+                            id="opportunity-deadline-to"
+                            type="datetime-local"
+                            value={draftFilters.deadlineTo}
+                            onChange={event => updateDraftFilter('deadlineTo', event.target.value)}
+                        />
+                    </div>
+
+                    <div className="opportunity-filter-field">
+                        <label htmlFor="opportunity-skill-id">Required skill ID</label>
+                        <input
+                            id="opportunity-skill-id"
+                            type="number"
+                            min="1"
+                            step="1"
+                            placeholder="e.g. 5"
+                            value={draftFilters.skillId}
+                            onChange={event => updateDraftFilter('skillId', event.target.value)}
+                        />
+                    </div>
+
+                    <div className="opportunity-filter-actions">
+                        <button type="submit" className="opportunity-apply-filters">
+                            Apply filters
+                        </button>
+                        <button
+                            type="button"
+                            className="opportunity-clear-filters"
+                            onClick={clearFilters}
+                        >
+                            Clear filters
+                        </button>
+                    </div>
+                </form>
+
                 {loading && <p className="opportunity-notice">Loading opportunities...</p>}
                 {error && <p className="opportunity-error">{error}</p>}
 
                 {!loading && !error && opportunities.length === 0 && (
-                    <p className="opportunity-notice">No active opportunities found in this category.</p>
+                    <p className="opportunity-notice">
+                        No active opportunities match these filters.
+                    </p>
                 )}
 
                 <div className="opportunities-grid">

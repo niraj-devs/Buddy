@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -43,6 +44,66 @@ public class OpportunityService {
     }
 
     @Transactional(readOnly = true)
+    public List<OpportunityResponse> searchActiveOpportunities(
+            String type,
+            String location,
+            String workMode,
+            LocalDateTime deadlineFrom,
+            LocalDateTime deadlineTo,
+            Long skillId
+    ) {
+        String normalizedType = normalize(type);
+        String normalizedLocation = normalize(location);
+        String normalizedWorkMode = normalize(workMode);
+
+        if (normalizedType != null && !List.of(
+                "INTERNSHIP", "JOB", "HACKATHON",
+                "SCHOLARSHIP", "COMPETITION", "OTHER"
+        ).contains(normalizedType)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid opportunity type"
+            );
+        }
+
+        if (normalizedWorkMode != null && !List.of(
+                "REMOTE", "HYBRID", "ONSITE"
+        ).contains(normalizedWorkMode)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid work mode"
+            );
+        }
+
+        if (deadlineFrom != null && deadlineTo != null
+                && deadlineFrom.isAfter(deadlineTo)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Deadline start must not be after deadline end"
+            );
+        }
+
+        if (skillId != null && skillId <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Skill ID must be positive"
+            );
+        }
+
+        return opportunityRepository.searchActiveOpportunities(
+                        normalizedType,
+                        normalizedLocation,
+                        normalizedWorkMode,
+                        deadlineFrom,
+                        deadlineTo,
+                        skillId
+                )
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public OpportunityResponse getActiveOpportunity(Long opportunityId) {
         Opportunity opportunity = opportunityRepository
                 .findById(opportunityId)
@@ -53,6 +114,12 @@ public class OpportunityService {
                 ));
 
         return mapToResponse(opportunity);
+    }
+
+    private String normalize(String value) {
+        return value == null || value.isBlank()
+                ? null
+                : value.trim().toUpperCase();
     }
 
     private OpportunityResponse mapToResponse(Opportunity opportunity) {

@@ -505,3 +505,110 @@
 
 
 
+
+/* Advanced opportunity search filters */
+
+.opportunity-search-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 16px;
+    margin: 18px 0 24px;
+    padding: 20px;
+    border: 1px solid var(--opp-caramel);
+    border-radius: 16px;
+    background: var(--opp-cream);
+}
+
+.opportunity-filter-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.opportunity-filter-field label {
+    color: var(--opp-espresso);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.opportunities-page .opportunity-filter-field input,
+.opportunities-page .opportunity-filter-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--opp-sand);
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--opp-ink);
+    font: inherit;
+    font-size: 13px;
+}
+
+.opportunities-page .opportunity-filter-field input:focus,
+.opportunities-page .opportunity-filter-field select:focus {
+    border-color: var(--opp-terracotta);
+    outline: 2px solid rgba(158, 62, 20, 0.15);
+}
+
+.opportunity-filter-actions {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.opportunities-page .opportunity-apply-filters,
+.opportunities-page .opportunity-clear-filters {
+    min-height: 42px;
+    padding: 10px 17px;
+    border: 1px solid var(--opp-espresso);
+    border-radius: 9px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background 180ms ease, color 180ms ease;
+}
+
+.opportunities-page .opportunity-apply-filters {
+    background: var(--opp-espresso);
+    color: #FFFFFF;
+}
+
+.opportunities-page .opportunity-apply-filters:hover {
+    background: var(--opp-terracotta);
+}
+
+.opportunities-page .opportunity-clear-filters {
+    background: var(--opp-light);
+    color: var(--opp-espresso);
+}
+
+.opportunities-page .opportunity-clear-filters:hover {
+    background: var(--opp-peach);
+}
+
+.opportunities-page .opportunity-apply-filters:focus-visible,
+.opportunities-page .opportunity-clear-filters:focus-visible {
+    outline: 3px solid var(--opp-terracotta);
+    outline-offset: 3px;
+}
+
+@media (max-width: 500px) {
+    .opportunity-search-filters {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 15px;
+    }
+
+    .opportunity-filter-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .opportunities-page .opportunity-apply-filters,
+    .opportunities-page .opportunity-clear-filters {
+        width: 100%;
+    }
+}

@@ -53,12 +53,35 @@ async function apiRequest(url, options = {}) {
     return data
 }
 
-export function getOpportunities(type, signal) {
+export function getOpportunities(filters = {}, signal) {
+    // Preserve compatibility with the previous getOpportunities(type, signal) call.
+    if (typeof filters === 'string') {
+        filters = { type: filters }
+    }
+
     const params = new URLSearchParams()
 
-    if (type && type !== 'ALL') {
-        params.set('type', type)
-    }
+    const supportedFilters = [
+        'type',
+        'location',
+        'workMode',
+        'deadlineFrom',
+        'deadlineTo',
+        'skillId',
+    ]
+
+    supportedFilters.forEach((key) => {
+        const value = filters[key]
+
+        if (
+            value !== undefined &&
+            value !== null &&
+            value !== '' &&
+            value !== 'ALL'
+        ) {
+            params.set(key, value)
+        }
+    })
 
     const query = params.toString()
 

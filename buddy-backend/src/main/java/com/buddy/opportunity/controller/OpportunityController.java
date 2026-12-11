@@ -8,9 +8,11 @@ import com.buddy.opportunity.service.OpportunityEligibilityService;
 import com.buddy.opportunity.service.OpportunityRecommendationService;
 import com.buddy.opportunity.service.OpportunityService;
 import com.buddy.opportunity.service.OpportunitySkillMatchService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -36,13 +38,25 @@ public class OpportunityController {
 
     @GetMapping
     public List<OpportunityResponse> getOpportunities(
-            @RequestParam(required = false) String type
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String workMode,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime deadlineFrom,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime deadlineTo,
+            @RequestParam(required = false) Long skillId
     ) {
-        if (type == null || type.isBlank()) {
-            return opportunityService.getActiveOpportunities();
-        }
-
-        return opportunityService.getActiveOpportunitiesByType(type);
+        return opportunityService.searchActiveOpportunities(
+                type,
+                location,
+                workMode,
+                deadlineFrom,
+                deadlineTo,
+                skillId
+        );
     }
 
     @GetMapping("/recommendations")

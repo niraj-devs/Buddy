@@ -2,7 +2,10 @@ package com.buddy.opportunity.repository;
 
 import com.buddy.opportunity.entity.Opportunity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface OpportunityRepository
@@ -11,10 +14,44 @@ public interface OpportunityRepository
     List<Opportunity> findByActiveTrue();
 
     List<Opportunity> findByOpportunityTypeAndActiveTrue(
-        String opportunityType
+            String opportunityType
     );
 
     List<Opportunity> findByOrganizationContainingIgnoreCase(
-        String organization
+            String organization
+    );
+
+    @Query("""
+            SELECT o
+            FROM Opportunity o
+            WHERE o.active = true
+              AND (:type IS NULL OR o.opportunityType = :type)
+              AND (
+                    :location IS NULL
+                    OR LOWER(o.location) LIKE
+                       LOWER(CONCAT('%', :location, '%'))
+                  )
+              AND (:workMode IS NULL OR o.workMode = :workMode)
+              AND (:deadlineFrom IS NULL OR o.deadline >= :deadlineFrom)
+              AND (:deadlineTo IS NULL OR o.deadline <= :deadlineTo)
+              AND (
+                    :skillId IS NULL
+                    OR EXISTS (
+                        SELECT os.id
+                        FROM OpportunitySkill os
+                        WHERE os.opportunity.id = o.id
+                          AND os.skill.id = :skillId
+                          AND os.required = true
+                    )
+                  )
+            ORDER BY o.deadline ASC, o.createdAt DESC
+            """)
+    List<Opportunity> searchActiveOpportunities(
+            @Param("type") String type,
+            @Param("location") String location,
+            @Param("workMode") String workMode,
+            @Param("deadlineFrom") LocalDateTime deadlineFrom,
+            @Param("deadlineTo") LocalDateTime deadlineTo,
+            @Param("skillId") Long skillId
     );
 }
