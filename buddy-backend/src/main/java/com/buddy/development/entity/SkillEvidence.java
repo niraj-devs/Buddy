@@ -36,6 +36,13 @@ public class SkillEvidence {
     )
     private Skill skill;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+        name = "project_id",
+        foreignKey = @ForeignKey(name = "fk_skill_evidence_project")
+    )
+    private Project project;
+
     @Column(name = "evidence_type", nullable = false, length = 30)
     private String evidenceType;
 

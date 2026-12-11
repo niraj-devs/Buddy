@@ -19,4 +19,14 @@ public interface SkillEvidenceRepository
         Long studentId,
         String verificationStatus
     );
+
+    List<SkillEvidence> findByProjectIdAndStudentId(
+        Long projectId,
+        Long studentId
+    );
+
+    void deleteByProjectIdAndStudentId(
+        Long projectId,
+        Long studentId
+    );
 }
