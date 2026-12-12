@@ -37,6 +37,25 @@ public class OpportunitySkillService {
         this.skillRepository = skillRepository;
     }
 
+    @Transactional(readOnly = true)
+    public List<OpportunitySkillResponse> getSkills(Long opportunityId) {
+        if (!opportunityRepository.existsById(opportunityId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Opportunity not found"
+            );
+        }
+
+        return opportunitySkillRepository.findByOpportunityId(opportunityId)
+                .stream()
+                .map(assignment -> new OpportunitySkillResponse(
+                        assignment.getSkill().getId(),
+                        assignment.getSkill().getName(),
+                        assignment.getSkill().getCategory(),
+                        assignment.isRequired()
+                ))
+                .toList();
+    }
     @Transactional
     public List<OpportunitySkillResponse> replaceSkills(
             Long opportunityId,

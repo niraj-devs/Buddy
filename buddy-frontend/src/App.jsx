@@ -4,10 +4,15 @@ import RevisionManagement from './components/RevisionManagement'
 import Opportunities from './components/Opportunities'
 import Projects from './components/Projects'
 
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import {
+    BrowserRouter, Routes, Route, useLocation, Navigate,
+} from 'react-router-dom'
 
 import Navbar from './components/Navbar'
 import WorkspaceLayout from './components/WorkspaceLayout'
+import AdminLayout from './components/AdminLayout'
+import AdminDashboard from './components/AdminDashboard'
+import AdminModulePlaceholder from './components/AdminModulePlaceholder'
 import Mpage from './components/Mpage'
 import Explore from './components/Explore'
 import Features from './components/Features'
@@ -15,11 +20,12 @@ import HowItWorks from './components/HowItWorks'
 import CTA from './components/CTA'
 import Footer from './components/Footer'
 import ScrollToSection from './components/ScrollToSection'
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
+import Login from './pages/auth/Login'
+import Register from './pages/auth/Register'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import AdminProtectedRoute from './components/auth/AdminProtectedRoute'
 import AdminAcademicManagement from './components/AdminAcademicManagement'
+import AdminOpportunityManagement from './components/AdminOpportunityManagement'
 import Dashboard from './components/Dashboard'
 import SkillsManagement from './components/SkillsManagement'
 import CareerRoadmaps from './components/CareerRoadmaps'
@@ -33,13 +39,16 @@ function AppContent() {
         location.pathname === '/login' ||
         location.pathname === '/register'
 
+    const isAdminRoute = location.pathname.startsWith('/admin')
+
+    const showPublicShell = !isAuthPage && !isAdminRoute
+
     return (
         <>
             <ScrollToSection />
 
-
-            <div className={isAuthPage ? '' : 'app-with-navbar'}>
-                {!isAuthPage && <Navbar />}
+            <div className={showPublicShell ? 'app-with-navbar' : ''}>
+                {showPublicShell && <Navbar />}
 
                 <Routes>
                     <Route
@@ -54,35 +63,76 @@ function AppContent() {
                         }
                     />
 
-                  <Route element={<AdminProtectedRoute />}>
-                      <Route path="/admin/academics" element={<AdminAcademicManagement />} />
-                  </Route>
+                    <Route element={<AdminProtectedRoute />}>
+                        <Route element={<AdminLayout />}>
+                            <Route
+                                path="/admin"
+                                element={<Navigate to="/admin/dashboard" replace />}
+                            />
+                            <Route
+                                path="/admin/dashboard"
+                                element={<AdminDashboard />}
+                            />
+                            <Route
+                                path="/admin/academics"
+                                element={<AdminAcademicManagement />}
+                            />                            <Route
+                                path="/admin/roadmaps"
+                                element={<AdminModulePlaceholder title="Career Roadmaps" description="Manage career learning paths, roadmap structures and skill prerequisites." />}
+                            />
+                            <Route
+                                path="/admin/skills"
+                                element={<AdminModulePlaceholder title="Skill Library" description="Manage platform-wide skills, categories and skill relationships." />}
+                            />
+                            <Route
+                                path="/admin/opportunities"
+                                element={<AdminOpportunityManagement />}
+                            />
+                            <Route
+                                path="/admin/students"
+                                element={<AdminModulePlaceholder title="Student Management" description="View and manage registered students and their platform access." />}
+                            />
+                            <Route
+                                path="/admin/projects"
+                                element={<AdminModulePlaceholder title="Project Management" description="Review and manage student projects and platform project resources." />}
+                            />
+                            <Route
+                                path="/admin/reports"
+                                element={<AdminModulePlaceholder title="Reports and Analytics" description="Review platform activity and administrative reports." />}
+                            />
+                            <Route
+                                path="/admin/settings"
+                                element={<AdminModulePlaceholder title="Administration Settings" description="Manage administrative preferences and platform configuration." />}
+                            />
+                        </Route>
+                    </Route>
 
-                  <Route element={<ProtectedRoute />}>
-                      <Route element={<WorkspaceLayout />}>
-                      <Route path="/explore" element={<Explore />} />
-                      <Route path="/dashboard" element={<Dashboard />} />
-                      <Route path="/skills" element={<SkillsManagement />} />
-                      <Route path="/roadmaps" element={<CareerRoadmaps />} />
-                      <Route path="/academics" element={<AcademicManagement />} />
-                      <Route path="/goals" element={<GoalManagement />} />
-                      <Route path="/revisions" element={<RevisionManagement />} />
-                      <Route path="/opportunities" element={<Opportunities />} />
-                      <Route path="/projects" element={<Projects />} />
-                      <Route path="/settings" element={<StudentProfile />} />
-                      <Route path="/settings/preferences" element={<Settings />} />
-                      </Route>
-                  </Route>
+                    <Route element={<ProtectedRoute />}>
+                        <Route element={<WorkspaceLayout />}>
+                            <Route path="/explore" element={<Explore />} />
+                            <Route path="/dashboard" element={<Dashboard />} />
+                            <Route path="/skills" element={<SkillsManagement />} />
+                            <Route path="/roadmaps" element={<CareerRoadmaps />} />
+                            <Route path="/academics" element={<AcademicManagement />} />
+                            <Route path="/goals" element={<GoalManagement />} />
+                            <Route path="/revisions" element={<RevisionManagement />} />
+                            <Route path="/opportunities" element={<Opportunities />} />
+                            <Route path="/projects" element={<Projects />} />
+                            <Route path="/settings" element={<StudentProfile />} />
+                            <Route path="/settings/preferences" element={<Settings />} />
+                        </Route>
+                    </Route>
 
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
                 </Routes>
 
-                {!isAuthPage && <Footer />}
+                {showPublicShell && <Footer />}
             </div>
         </>
     )
 }
+
 function App() {
     return (
         <BrowserRouter>
@@ -92,4 +142,3 @@ function App() {
 }
 
 export default App
-

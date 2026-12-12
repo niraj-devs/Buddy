@@ -27,6 +27,22 @@ public class AdminOpportunityController {
         this.opportunitySkillService = opportunitySkillService;
     }
 
+    @GetMapping
+    public List<OpportunityResponse> getAllOpportunities() {
+        return adminOpportunityService.getAllOpportunities();
+    }
+
+    @PatchMapping("/{opportunityId}/status")
+    public OpportunityResponse updateOpportunityStatus(
+            @PathVariable Long opportunityId,
+            @RequestParam boolean active
+    ) {
+        return adminOpportunityService.updateOpportunityStatus(
+                opportunityId,
+                active
+        );
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OpportunityResponse createOpportunity(
@@ -46,6 +62,12 @@ public class AdminOpportunityController {
         );
     }
 
+    @GetMapping("/{opportunityId}/skills")
+    public List<OpportunitySkillResponse> getOpportunitySkills(
+            @PathVariable Long opportunityId
+    ) {
+        return opportunitySkillService.getSkills(opportunityId);
+    }
     @PutMapping("/{opportunityId}/skills")
     public List<OpportunitySkillResponse> replaceOpportunitySkills(
             @PathVariable Long opportunityId,

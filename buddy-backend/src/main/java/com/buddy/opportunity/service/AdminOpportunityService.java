@@ -6,6 +6,7 @@ import com.buddy.opportunity.entity.Opportunity;
 import com.buddy.opportunity.repository.OpportunityRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -35,6 +36,32 @@ public class AdminOpportunityService {
             OpportunityRepository opportunityRepository
     ) {
         this.opportunityRepository = opportunityRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<OpportunityResponse> getAllOpportunities() {
+        return opportunityRepository
+                .findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public OpportunityResponse updateOpportunityStatus(
+            Long opportunityId,
+            boolean active
+    ) {
+        Opportunity opportunity = opportunityRepository
+                .findById(opportunityId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Opportunity not found"
+                ));
+
+        opportunity.setActive(active);
+
+        return toResponse(opportunityRepository.save(opportunity));
     }
 
     @Transactional

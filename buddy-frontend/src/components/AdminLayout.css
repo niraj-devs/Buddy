@@ -1,0 +1,162 @@
+.admin-workspace {
+    --admin-bg: #fff9f2;
+    --admin-text: #49382f;
+    --admin-muted: #8a7468;
+    --admin-green: #39734c;
+    display: flex;
+    min-height: 100vh;
+    background: var(--admin-bg);
+    color: var(--admin-text);
+    font-family: inherit;
+}
+
+.admin-workspace-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+}
+
+.admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    padding: 0 30px;
+    border-bottom: 1px solid #eee1d5;
+    background: rgba(255, 255, 255, .96);
+    backdrop-filter: blur(12px);
+}
+
+.admin-topbar-brand,
+.admin-topbar-user,
+.admin-logout-button {
+    display: flex;
+    align-items: center;
+}
+
+.admin-topbar-brand {
+    gap: 10px;
+    color: var(--admin-green);
+}
+
+.admin-topbar-brand div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.admin-topbar-brand strong {
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.admin-topbar-brand span {
+    color: var(--admin-muted);
+    font-size: 10px;
+}
+
+.admin-topbar-user {
+    gap: 12px;
+}
+
+.admin-user-avatar {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 50%;
+    background: #edf5ed;
+    color: var(--admin-green);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.admin-user-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: right;
+}
+
+.admin-user-details strong {
+    font-size: 12px;
+}
+
+.admin-user-details span {
+    color: var(--admin-muted);
+    font-size: 10px;
+}
+
+.admin-logout-button {
+    gap: 8px;
+    margin-left: 8px;
+    padding: 9px 12px;
+    border: 1px solid #e8d9cc;
+    border-radius: 9px;
+    background: white;
+    color: #654b3d;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-logout-button:hover {
+    background: #f8eee5;
+}
+
+.admin-mobile-menu {
+    display: none;
+    border: 0;
+    background: transparent;
+    color: var(--admin-text);
+    cursor: pointer;
+}
+
+.admin-workspace-content {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 760px) {
+    .admin-topbar {
+        min-height: 64px;
+        padding: 0 14px;
+        gap: 10px;
+    }
+
+    .admin-mobile-menu {
+        display: grid;
+        place-items: center;
+    }
+
+    .admin-topbar-brand {
+        margin-right: auto;
+    }
+
+    .admin-topbar-brand strong {
+        font-size: 12px;
+    }
+
+    .admin-topbar-user {
+        gap: 8px;
+    }
+
+    .admin-user-details {
+        display: none;
+    }
+
+    .admin-logout-button {
+        padding: 8px;
+    }
+
+    .admin-logout-button span {
+        display: none;
+    }
+}
