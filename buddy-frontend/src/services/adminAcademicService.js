@@ -126,3 +126,41 @@ export const saveAdminPyqDetails = (questionId, data) =>
     put(`/questions/${questionId}/pyq-details`, data)
 export const deleteAdminPyqDetails = (questionId) =>
     remove(`/questions/${questionId}/pyq-details`)
+
+// Section Question Bank Files
+export const getAdminQuestionBankFiles = () =>
+    get('/question-bank-files')
+
+export const uploadAdminQuestionBankFile = async (file, sectionId) => {
+    const token = getAccessToken()
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('sectionId', sectionId)
+
+    const response = await fetch(`${BASE_URL}/question-bank-files`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+    })
+
+    const data = await response.json().catch(() => null)
+
+    if (!response.ok) {
+        throw new Error(
+            data?.message ||
+            data?.detail ||
+            data?.error ||
+            `File upload failed (${response.status})`
+        )
+    }
+
+    return data
+}
+
+export const allocateAdminQuestionBankFile = (fileId, sectionId) =>
+    post(`/question-bank-files/${fileId}/allocations`, { sectionId })
+
+export const deleteAdminQuestionBankFile = (fileId) =>
+    remove(`/question-bank-files/${fileId}`)

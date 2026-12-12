@@ -1,6 +1,6 @@
 import './AcademicManagement.css'
 import { useEffect, useState } from 'react'
-import { getColleges, getBranches, getSemesters, getSubjects, getUnits, getTopics, getMyTopicProgress, getUnlockedTopics, startTopic, updateTopicProgress, completeTopic } from '../services/academicService'
+import { getColleges, getBranches, getSemesters, getSubjects, getUnits, getTopics, getMyTopicProgress, getUnlockedTopics, startTopic, updateTopicProgress, completeTopic, getStudentQuestionBankFiles, getStudentQuestionBankFileContent } from '../services/academicService'
 
 function AcademicManagement() {
     const [colleges, setColleges] = useState([])
@@ -25,6 +25,11 @@ function AcademicManagement() {
     const [selectedCollege, setSelectedCollege] = useState('')
     const [showAcademicSelectors, setShowAcademicSelectors] = useState(false)
     const [myCurriculum, setMyCurriculum] = useState(null)
+    const [studentSectionId, setStudentSectionId] = useState(null)
+    const [questionBankFiles, setQuestionBankFiles] = useState([])
+    const [questionBankLoading, setQuestionBankLoading] = useState(false)
+    const [questionBankError, setQuestionBankError] = useState('')
+    const [filePreview, setFilePreview] = useState(null)
 
     useEffect(() => {
         let cancelled = false
@@ -63,7 +68,29 @@ function AcademicManagement() {
                 const profile = await profileResponse.json()
                 if (cancelled) return
 
-                const { collegeId, branchId, semesterId } = profile
+                const { collegeId, branchId, semesterId, sectionId } = profile
+
+                if (sectionId) {
+                    setStudentSectionId(sectionId)
+                    setQuestionBankLoading(true)
+
+                    try {
+                        const files = await getStudentQuestionBankFiles()
+                        if (!cancelled) {
+                            setQuestionBankFiles(Array.isArray(files) ? files : [])
+                        }
+                    } catch (fileError) {
+                        if (!cancelled) {
+                            setQuestionBankError(
+                                fileError.message || 'Unable to load question bank files.'
+                            )
+                        }
+                    } finally {
+                        if (!cancelled) {
+                            setQuestionBankLoading(false)
+                        }
+                    }
+                }
 
                 if (collegeId && branchId && semesterId) {
                     setMyCurriculum({
@@ -110,6 +137,54 @@ function AcademicManagement() {
             cancelled = true
         }
     }, [])
+
+    useEffect(() => {
+        return () => {
+            if (filePreview?.url) {
+                URL.revokeObjectURL(filePreview.url)
+            }
+        }
+    }, [filePreview])
+
+    const handlePreviewQuestionBankFile = async (file) => {
+        setQuestionBankError('')
+
+        try {
+            const blob = await getStudentQuestionBankFileContent(file.id)
+            const url = URL.createObjectURL(blob)
+            setFilePreview({ file, url })
+        } catch (err) {
+            setQuestionBankError(err.message || 'Unable to preview this file.')
+        }
+    }
+
+    const handleDownloadQuestionBankFile = async (file) => {
+        setQuestionBankError('')
+
+        try {
+            const blob = await getStudentQuestionBankFileContent(file.id)
+            const url = URL.createObjectURL(blob)
+            const link = document.createElement('a')
+
+            link.href = url
+            link.download = file.originalFilename
+            document.body.appendChild(link)
+            link.click()
+            link.remove()
+
+            URL.revokeObjectURL(url)
+        } catch (err) {
+            setQuestionBankError(err.message || 'Unable to download this file.')
+        }
+    }
+
+    const formatQuestionBankFileSize = (bytes) => {
+        if (!bytes) return '0 KB'
+        if (bytes < 1024 * 1024) {
+            return `${(bytes / 1024).toFixed(1)} KB`
+        }
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+    }
 
     const handleRestoreMyCurriculum = async () => {
         if (!myCurriculum || loading) return
@@ -590,6 +665,114 @@ function AcademicManagement() {
                     </p>
                 </div>
             )}
+            <section className="academic-qb-panel">
+                <div className="academic-qb-heading">
+                    <div>
+                        <p className="academic-eyebrow">YOUR CLASS MATERIALS</p>
+                        <h2>Question Bank Files</h2>
+                        <p>Files shared by your college for your assigned section.</p>
+                    </div>
+                    {studentSectionId && (
+                        <span className="academic-curriculum-count">
+                            Section assigned
+                        </span>
+                    )}
+                </div>
+
+                {questionBankError && (
+                    <div className="academic-qb-error" role="alert">
+                        {questionBankError}
+                    </div>
+                )}
+
+                {questionBankLoading ? (
+                    <p className="academic-qb-message">Loading your files...</p>
+                ) : !studentSectionId ? (
+                    <div className="academic-qb-empty">
+                        <h3>Section not assigned</h3>
+                        <p>
+                            Your section has not been assigned yet.
+                            Contact your college representative to access section materials.
+                        </p>
+                    </div>
+                ) : questionBankFiles.length === 0 ? (
+                    <div className="academic-qb-empty">
+                        <h3>No files available yet</h3>
+                        <p>
+                            Question bank files allocated to your section will appear here.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="academic-qb-list">
+                        {questionBankFiles.map(file => (
+                            <article className="academic-qb-file" key={file.id}>
+                                <div className="academic-qb-file-info">
+                                    <span className="academic-qb-file-type">
+                                        {file.contentType === 'application/pdf' ? 'PDF' : 'IMAGE'}
+                                    </span>
+                                    <div>
+                                        <h3>{file.originalFilename}</h3>
+                                        <p>
+                                            {formatQuestionBankFileSize(file.fileSize)}
+                                            {' · '}
+                                            {file.uploadedAt
+                                                ? new Date(file.uploadedAt).toLocaleDateString()
+                                                : 'Date unavailable'}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="academic-qb-actions">
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePreviewQuestionBankFile(file)}
+                                    >
+                                        Preview
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDownloadQuestionBankFile(file)}
+                                    >
+                                        Download
+                                    </button>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                )}
+            </section>
+
+            {filePreview && (
+                <div className="academic-qb-modal" role="dialog" aria-modal="true"
+                    aria-label={`Preview ${filePreview.file.originalFilename}`}>
+                    <div className="academic-qb-modal-content">
+                        <div className="academic-qb-modal-heading">
+                            <h2>{filePreview.file.originalFilename}</h2>
+                            <button
+                                type="button"
+                                onClick={() => setFilePreview(null)}
+                                aria-label="Close preview"
+                            >
+                                Close
+                            </button>
+                        </div>
+
+                        {filePreview.file.contentType === 'application/pdf' ? (
+                            <iframe
+                                src={filePreview.url}
+                                title={filePreview.file.originalFilename}
+                            />
+                        ) : filePreview.file.contentType?.startsWith('image/') ? (
+                            <img
+                                src={filePreview.url}
+                                alt={filePreview.file.originalFilename}
+                            />
+                        ) : (
+                            <p>Preview is not supported for this file type. Please download it.</p>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {selectedUnit && (
                 <div className="academic-topics-panel">
                     <div className="academic-topics-heading">

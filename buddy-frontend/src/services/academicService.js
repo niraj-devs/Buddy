@@ -80,3 +80,32 @@ export const completeTopic = (topicId) =>
     academicRequest(`/api/progress/topics/${topicId}/complete`, {
         method: 'POST',
     })
+
+// Section Question Bank Files
+export const getStudentQuestionBankFiles = () =>
+    academicRequest('/api/academic/question-bank-files')
+
+export const getStudentQuestionBankFileContent = async (fileId) => {
+    const token = getAccessToken()
+
+    const response = await fetch(
+        `/api/academic/question-bank-files/${fileId}/content`,
+        {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        }
+    )
+
+    if (!response.ok) {
+        const data = await response.json().catch(() => null)
+        throw new Error(
+            data?.message ||
+            data?.detail ||
+            `Unable to open file (${response.status})`
+        )
+    }
+
+    return response.blob()
+}

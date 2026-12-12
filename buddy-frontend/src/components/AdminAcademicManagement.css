@@ -1321,3 +1321,91 @@
         width: 100%;
     }
 }
+
+/* Section question bank file management */
+.admin-qb-upload-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.admin-qb-file-list {
+    margin-top: 24px;
+}
+
+.admin-qb-file-list h3 {
+    margin: 0 0 14px;
+    color: #49382f;
+    font-size: 15px;
+}
+
+.admin-qb-file-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 15px 0;
+    border-bottom: 1px solid #eee3d7;
+}
+
+.admin-qb-file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.admin-qb-file-info strong {
+    color: #49382f;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.admin-qb-file-info span {
+    color: #927e6d;
+    font-size: 11px;
+}
+
+.admin-qb-file-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.admin-qb-file-actions button {
+    padding: 7px 10px;
+    border: 1px solid #e4d7ca;
+    border-radius: 8px;
+    background: #fff;
+    color: #725843;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-qb-file-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.admin-qb-file-actions .admin-delete-link {
+    border: 0;
+    color: #a34d42;
+}
+
+@media (max-width: 700px) {
+    .admin-qb-upload-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-qb-file-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-qb-file-actions {
+        justify-content: flex-start;
+    }
+}

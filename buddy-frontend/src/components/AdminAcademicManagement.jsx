@@ -12,6 +12,8 @@ import {
     getAdminResources, createAdminResource, updateAdminResource, deleteAdminResource,
     getAdminQuestions, createAdminQuestion, updateAdminQuestion, deleteAdminQuestion,
     getAdminPyqDetails, saveAdminPyqDetails, deleteAdminPyqDetails,
+    getAdminQuestionBankFiles, uploadAdminQuestionBankFile,
+    allocateAdminQuestionBankFile, deleteAdminQuestionBankFile,
 } from '../services/adminAcademicService'
 import './AdminAcademicManagement.css'
 
@@ -154,6 +156,11 @@ function AdminAcademicManagement() {
     const [contentLoading, setContentLoading] = useState(false)
     const [contentEditing, setContentEditing] = useState(null)
     const [contentForm, setContentForm] = useState({})
+    const [questionBankFiles, setQuestionBankFiles] = useState([])
+    const [questionBankFilesLoading, setQuestionBankFilesLoading] = useState(false)
+    const [questionBankFileSaving, setQuestionBankFileSaving] = useState(false)
+    const [selectedQuestionBankFile, setSelectedQuestionBankFile] = useState(null)
+    const [questionBankTargetSectionIds, setQuestionBankTargetSectionIds] = useState([])
 
     const loadTopicContent = async (topicId) => {
         setContentLoading(true)
@@ -347,6 +354,116 @@ function AdminAcademicManagement() {
     }, [])
 
     useEffect(() => { loadColleges() }, [loadColleges])
+
+    const loadQuestionBankFiles = useCallback(async () => {
+        setQuestionBankFilesLoading(true)
+        try {
+            const files = await getAdminQuestionBankFiles()
+            setQuestionBankFiles(files || [])
+        } catch (e) {
+            setError(e.message)
+        } finally {
+            setQuestionBankFilesLoading(false)
+        }
+    }, [])
+
+    useEffect(() => {
+        loadQuestionBankFiles()
+    }, [loadQuestionBankFiles])
+
+    const uploadQuestionBankFile = async (event) => {
+        event.preventDefault()
+
+        if (!selectedQuestionBankFile || questionBankTargetSectionIds.length === 0) {
+            setError('Choose a file and at least one target section.')
+            return
+        }
+
+        setQuestionBankFileSaving(true)
+        setError('')
+        setNotice('')
+
+        try {
+            const sectionIds = questionBankTargetSectionIds.map(Number)
+
+            const uploadedFile = await uploadAdminQuestionBankFile(
+                selectedQuestionBankFile,
+                sectionIds[0]
+            )
+
+            if (!uploadedFile?.id) {
+                throw new Error('Upload succeeded, but the server did not return the file ID.')
+            }
+
+            for (const sectionId of sectionIds.slice(1)) {
+                await allocateAdminQuestionBankFile(uploadedFile.id, sectionId)
+            }
+
+            setSelectedQuestionBankFile(null)
+            event.target.reset()
+            await loadQuestionBankFiles()
+            setNotice('File uploaded and allocated to the selected sections.')
+        } catch (e) {
+            await loadQuestionBankFiles()
+            setError(e.message)
+        } finally {
+            setQuestionBankFileSaving(false)
+        }
+    }
+
+    const allocateQuestionBankFile = async (file) => {
+        if (questionBankTargetSectionIds.length === 0) {
+            setError('Choose at least one target section first.')
+            return
+        }
+
+        const newSectionIds = questionBankTargetSectionIds
+            .map(Number)
+            .filter(sectionId => !file.allocatedSections?.some(
+                section => Number(section.sectionId) === sectionId
+            ))
+
+        if (newSectionIds.length === 0) {
+            setNotice('This file is already allocated to all selected sections.')
+            return
+        }
+
+        setQuestionBankFileSaving(true)
+        setError('')
+        setNotice('')
+
+        try {
+            for (const sectionId of newSectionIds) {
+                await allocateAdminQuestionBankFile(file.id, sectionId)
+            }
+
+            await loadQuestionBankFiles()
+            setNotice('File allocated to the selected sections.')
+        } catch (e) {
+            await loadQuestionBankFiles()
+            setError(e.message)
+        } finally {
+            setQuestionBankFileSaving(false)
+        }
+    }
+
+    const removeQuestionBankFile = async (file) => {
+        if (!window.confirm('Delete "' + file.originalFilename + '" and all its section allocations?')) return
+
+        setQuestionBankFileSaving(true)
+        setError('')
+        setNotice('')
+
+        try {
+            await deleteAdminQuestionBankFile(file.id)
+            await loadQuestionBankFiles()
+            setNotice('Question bank file deleted.')
+        } catch (e) {
+            setError(e.message)
+        } finally {
+            setQuestionBankFileSaving(false)
+        }
+    }
 
     const loadChildren = async (entity, parent) => {
         setError('')
@@ -654,6 +771,118 @@ function AdminAcademicManagement() {
                             </div>
                         ))}
                         {!data.sections.length && <p className="admin-muted">No sections in this semester.</p>}
+                    </div>
+                </section>
+            )}
+
+            {selection.semester && (
+                <section className="admin-content-panel admin-qb-panel">
+                    <div className="admin-section-heading">
+                        <div>
+                            <h2>Section Question Bank Files</h2>
+                            <p>Upload PDFs or images and allocate them to sections in this semester.</p>
+                        </div>
+                        <button
+                            type="button"
+                            className="admin-secondary-button"
+                            onClick={loadQuestionBankFiles}
+                            disabled={questionBankFilesLoading}
+                        >
+                            Refresh files
+                        </button>
+                    </div>
+
+                    <form className="admin-edit-form" onSubmit={uploadQuestionBankFile}>
+                        <div className="admin-qb-upload-grid">
+                            <div className="admin-form-field">
+                                <label htmlFor="admin-qb-file">Choose file (PDF, JPG, JPEG or PNG; max 10 MB)</label>
+                                <input
+                                    id="admin-qb-file"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                    onChange={e => setSelectedQuestionBankFile(e.target.files?.[0] || null)}
+                                    required
+                                />
+                            </div>
+                            <div className="admin-form-field">
+                                <label htmlFor="admin-qb-section">Target sections (Ctrl-click to select multiple)</label>
+                                <select
+                                    id="admin-qb-section"
+                                    multiple
+                                    size={Math.min(Math.max(data.sections.length, 3), 6)}
+                                    value={questionBankTargetSectionIds}
+                                    onChange={e => setQuestionBankTargetSectionIds(
+                                        Array.from(e.target.selectedOptions, option => option.value)
+                                    )}
+                                    required
+                                >
+                                    {data.sections.map(section => (
+                                        <option key={section.id} value={String(section.id)}>
+                                            Section {section.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                        <div className="admin-form-actions">
+                            <button
+                                className="admin-primary-button"
+                                type="submit"
+                                disabled={questionBankFileSaving || !data.sections.length || questionBankTargetSectionIds.length === 0}
+                            >
+                                {questionBankFileSaving ? 'Please wait...' : 'Upload and allocate'}
+                            </button>
+                        </div>
+                    </form>
+
+                    <div className="admin-qb-file-list">
+                        <h3>Uploaded files</h3>
+                        {questionBankFilesLoading ? (
+                            <p className="admin-muted">Loading files...</p>
+                        ) : questionBankFiles.length ? (
+                            questionBankFiles.map(file => (
+                                <div className="admin-qb-file-row" key={file.id}>
+                                    <div className="admin-qb-file-info">
+                                        <strong>{file.originalFilename}</strong>
+                                        <span>
+                                            {file.contentType} · {Math.ceil(file.fileSize / 1024)} KB
+                                        </span>
+                                        <span>
+                                            Allocated to: {file.allocatedSections?.length
+                                                ? file.allocatedSections.map(section => section.sectionName).join(', ')
+                                                : 'No sections'}
+                                        </span>
+                                    </div>
+                                    <div className="admin-qb-file-actions">
+                                        <button
+                                            type="button"
+                                            onClick={() => allocateQuestionBankFile(file)}
+                                            disabled={
+                                                questionBankFileSaving ||
+                                                questionBankTargetSectionIds.length === 0 ||
+                                                questionBankTargetSectionIds.every(sectionId =>
+                                                    file.allocatedSections?.some(
+                                                        section => Number(section.sectionId) === Number(sectionId)
+                                                    )
+                                                )
+                                            }
+                                        >
+                                            Allocate to selected section
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="admin-delete-link"
+                                            onClick={() => removeQuestionBankFile(file)}
+                                            disabled={questionBankFileSaving}
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <p className="admin-muted">No section question bank files have been uploaded yet.</p>
+                        )}
                     </div>
                 </section>
             )}

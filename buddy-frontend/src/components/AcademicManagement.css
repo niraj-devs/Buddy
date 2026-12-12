@@ -968,3 +968,193 @@
 .academic-management .academic-action-feedback { background: #FFF3DF; border-color: #B88556; color: #6E3C1B; }
 .academic-management .academic-action-feedback button { background: #FFFFFF; color: #6E3C1B; border-color: #B88556; }
 /* Errors retain their distinct red warning semantics. */
+
+/* Section-based Question Bank Files */
+.academic-management .academic-qb-panel {
+    margin-top: 24px;
+    padding: clamp(16px, 3vw, 26px);
+    background: #D1B27C;
+    border: 1px solid #B88556;
+    border-radius: 20px;
+}
+
+.academic-management .academic-qb-heading,
+.academic-management .academic-qb-file,
+.academic-management .academic-qb-modal-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.academic-management .academic-qb-heading {
+    margin-bottom: 20px;
+}
+
+.academic-management .academic-qb-heading h2 {
+    margin: 4px 0;
+    color: #3B2415;
+}
+
+.academic-management .academic-qb-heading p:not(.academic-eyebrow) {
+    margin: 5px 0 0;
+    color: #6E3C1B;
+}
+
+.academic-management .academic-qb-list {
+    display: grid;
+    gap: 12px;
+}
+
+.academic-management .academic-qb-file {
+    padding: 16px;
+    background: #FFF3DF;
+    border: 1px solid #B88556;
+    border-radius: 14px;
+}
+
+.academic-management .academic-qb-file-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.academic-management .academic-qb-file-type {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #F9DAA4;
+    color: #6E3C1B;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.academic-management .academic-qb-file-info h3 {
+    margin: 0;
+    color: #3B2415;
+    overflow-wrap: anywhere;
+}
+
+.academic-management .academic-qb-file-info p {
+    margin: 6px 0 0;
+    color: #71543C;
+    font-size: 13px;
+}
+
+.academic-management .academic-qb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.academic-management .academic-qb-actions button {
+    padding: 9px 14px;
+    border-radius: 9px;
+}
+
+.academic-management .academic-qb-empty,
+.academic-management .academic-qb-message {
+    padding: 22px;
+    text-align: center;
+    background: #FFF3DF;
+    border: 1px solid #B88556;
+    border-radius: 14px;
+    color: #6E3C1B;
+}
+
+.academic-management .academic-qb-empty h3 {
+    margin: 0 0 8px;
+    color: #3B2415;
+}
+
+.academic-management .academic-qb-empty p {
+    margin: 0;
+}
+
+.academic-management .academic-qb-error {
+    margin-bottom: 14px;
+    padding: 12px 15px;
+    background: #FCE8E6;
+    border: 1px solid #C66B62;
+    border-radius: 10px;
+    color: #8A241C;
+}
+
+.academic-management .academic-qb-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(36, 20, 9, 0.78);
+}
+
+.academic-management .academic-qb-modal-content {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 1000px);
+    height: min(90vh, 850px);
+    padding: 18px;
+    background: #FFF8ED;
+    border: 1px solid #B88556;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.academic-management .academic-qb-modal-heading {
+    flex-shrink: 0;
+    margin-bottom: 14px;
+}
+
+.academic-management .academic-qb-modal-heading h2 {
+    margin: 0;
+    color: #3B2415;
+    overflow-wrap: anywhere;
+}
+
+.academic-management .academic-qb-modal-content iframe {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border: 1px solid #D1B27C;
+    border-radius: 8px;
+    background: #FFFFFF;
+}
+
+.academic-management .academic-qb-modal-content img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    margin: auto;
+}
+
+@media (max-width: 640px) {
+    .academic-management .academic-qb-heading,
+    .academic-management .academic-qb-file {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .academic-management .academic-qb-actions {
+        width: 100%;
+    }
+
+    .academic-management .academic-qb-actions button {
+        flex: 1;
+    }
+
+    .academic-management .academic-qb-modal {
+        padding: 8px;
+    }
+
+    .academic-management .academic-qb-modal-content {
+        height: 94vh;
+        padding: 12px;
+    }
+}
