@@ -274,6 +274,7 @@ const handleSignIn = async (event) => {
             'buddyEmail',
             'buddyFirstName',
             'buddyLastName',
+            'buddyRoles',
         ]
 
         keys.forEach((key) => {
@@ -287,6 +288,7 @@ const handleSignIn = async (event) => {
         storage.setItem('buddyEmail', data.email)
         storage.setItem('buddyFirstName', data.firstName)
         storage.setItem('buddyLastName', data.lastName)
+        storage.setItem('buddyRoles', JSON.stringify(data.roles || []))
         // Notify the Navbar that authentication has changed.
         window.dispatchEvent(new Event('buddy-auth-changed'))
 

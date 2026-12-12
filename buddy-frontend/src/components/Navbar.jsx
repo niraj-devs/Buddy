@@ -159,6 +159,8 @@ const [firstName, setFirstName] = useState(
                 'buddyRefreshToken',
                 'buddyEmail',
                 'buddyFirstName',
+                'buddyLastName',
+                'buddyRoles',
             ]
 
             keys.forEach((key) => {

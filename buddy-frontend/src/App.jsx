@@ -18,6 +18,8 @@ import ScrollToSection from './components/ScrollToSection'
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import ProtectedRoute from './components/auth/ProtectedRoute'
+import AdminProtectedRoute from './components/auth/AdminProtectedRoute'
+import AdminAcademicManagement from './components/AdminAcademicManagement'
 import Dashboard from './components/Dashboard'
 import SkillsManagement from './components/SkillsManagement'
 import CareerRoadmaps from './components/CareerRoadmaps'
@@ -51,6 +53,10 @@ function AppContent() {
                             </>
                         }
                     />
+
+                  <Route element={<AdminProtectedRoute />}>
+                      <Route path="/admin/academics" element={<AdminAcademicManagement />} />
+                  </Route>
 
                   <Route element={<ProtectedRoute />}>
                       <Route element={<WorkspaceLayout />}>
