@@ -1,26 +1,31 @@
 package com.buddy.development.service;
 
+import com.buddy.academic.entity.StudentTopicProgress;
+import com.buddy.academic.repository.StudentTopicProgressRepository;
 import com.buddy.auth.entity.User;
 import com.buddy.auth.repository.UserRepository;
 import com.buddy.development.dto.CareerPathResponse;
 import com.buddy.development.dto.RoadmapResponse;
 import com.buddy.development.dto.RoadmapSkillResponse;
+import com.buddy.development.entity.CareerPath;
 import com.buddy.development.entity.Roadmap;
 import com.buddy.development.entity.RoadmapSkill;
 import com.buddy.development.entity.StudentSkill;
+import com.buddy.development.entity.TopicSkillMapping;
+import com.buddy.development.repository.CareerPathRepository;
 import com.buddy.development.repository.RoadmapRepository;
 import com.buddy.development.repository.RoadmapSkillRepository;
 import com.buddy.development.repository.StudentSkillRepository;
+import com.buddy.development.repository.TopicSkillMappingRepository;
 import com.buddy.student.entity.Student;
 import com.buddy.student.repository.StudentRepository;
-import com.buddy.development.entity.CareerPath;
-import com.buddy.development.repository.CareerPathRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,12 +33,16 @@ import java.util.Map;
 @Service
 public class CareerRoadmapService {
 
+    private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
+
     private final CareerPathRepository careerPathRepository;
     private final RoadmapRepository roadmapRepository;
     private final RoadmapSkillRepository roadmapSkillRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
     private final StudentSkillRepository studentSkillRepository;
+    private final StudentTopicProgressRepository studentTopicProgressRepository;
+    private final TopicSkillMappingRepository topicSkillMappingRepository;
     private final SkillUnlockService skillUnlockService;
 
     public CareerRoadmapService(
@@ -43,6 +52,8 @@ public class CareerRoadmapService {
             UserRepository userRepository,
             StudentRepository studentRepository,
             StudentSkillRepository studentSkillRepository,
+            StudentTopicProgressRepository studentTopicProgressRepository,
+            TopicSkillMappingRepository topicSkillMappingRepository,
             SkillUnlockService skillUnlockService
     ) {
         this.careerPathRepository = careerPathRepository;
@@ -51,6 +62,8 @@ public class CareerRoadmapService {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.studentSkillRepository = studentSkillRepository;
+        this.studentTopicProgressRepository = studentTopicProgressRepository;
+        this.topicSkillMappingRepository = topicSkillMappingRepository;
         this.skillUnlockService = skillUnlockService;
     }
 
@@ -93,8 +106,12 @@ public class CareerRoadmapService {
                 .findByRoadmapIdOrderBySequenceOrder(roadmap.getId())
                 .stream()
                 .map(roadmapSkill -> toResponse(
-                        roadmapSkill, true, List.of(),
-                        "NOT_STARTED", BigDecimal.ZERO))
+                        roadmapSkill,
+                        true,
+                        List.of(),
+                        "NOT_STARTED",
+                        BigDecimal.ZERO,
+                        BigDecimal.ZERO))
                 .toList();
     }
 
@@ -105,6 +122,10 @@ public class CareerRoadmapService {
         Roadmap roadmap = findActiveRoadmap(roadmapId);
         Student student = findStudentByEmail(email);
 
+        List<RoadmapSkill> roadmapSkills =
+                roadmapSkillRepository.findByRoadmapIdOrderBySequenceOrder(
+                        roadmap.getId());
+
         Map<Long, StudentSkill> progressBySkillId = new HashMap<>();
 
         for (StudentSkill progress :
@@ -112,9 +133,44 @@ public class CareerRoadmapService {
             progressBySkillId.put(progress.getSkill().getId(), progress);
         }
 
-        return roadmapSkillRepository
-                .findByRoadmapIdOrderBySequenceOrder(roadmap.getId())
-                .stream()
+        Map<Long, BigDecimal> topicProgressById = new HashMap<>();
+
+        for (StudentTopicProgress progress :
+                studentTopicProgressRepository.findByStudentId(student.getId())) {
+            topicProgressById.put(
+                    progress.getTopic().getId(),
+                    progress.getProgressPercentage() == null
+                            ? BigDecimal.ZERO
+                            : progress.getProgressPercentage());
+        }
+
+        List<Long> skillIds = roadmapSkills.stream()
+                .map(skill -> skill.getSkill().getId())
+                .toList();
+
+        Map<Long, BigDecimal> academicProgressBySkillId = new HashMap<>();
+
+        if (!skillIds.isEmpty()) {
+            List<TopicSkillMapping> mappings =
+                    topicSkillMappingRepository.findBySkillIdIn(skillIds);
+
+            for (TopicSkillMapping mapping : mappings) {
+                Long topicId = mapping.getTopic().getId();
+                Long skillId = mapping.getSkill().getId();
+
+                BigDecimal topicPercentage = topicProgressById.getOrDefault(
+                        topicId, BigDecimal.ZERO);
+
+                BigDecimal contribution = topicPercentage
+                        .multiply(mapping.getWeightPercentage())
+                        .divide(ONE_HUNDRED, 2, RoundingMode.HALF_UP);
+
+                academicProgressBySkillId.merge(
+                        skillId, contribution, BigDecimal::add);
+            }
+        }
+
+        return roadmapSkills.stream()
                 .map(roadmapSkill -> {
                     Long skillId = roadmapSkill.getSkill().getId();
 
@@ -127,17 +183,34 @@ public class CareerRoadmapService {
                             ? "NOT_STARTED"
                             : progress.getStatus();
 
-                    BigDecimal percentage = progress == null
+                    BigDecimal manualPercentage = progress == null
                             || progress.getProgressPercentage() == null
                             ? BigDecimal.ZERO
                             : progress.getProgressPercentage();
+
+                    BigDecimal academicPercentage =
+                            academicProgressBySkillId.getOrDefault(
+                                    skillId, BigDecimal.ZERO);
+
+                    if (academicPercentage.compareTo(ONE_HUNDRED) > 0) {
+                        academicPercentage = ONE_HUNDRED;
+                    }
+
+                    BigDecimal overallPercentage =
+                            manualPercentage.max(academicPercentage);
+
+                    if (overallPercentage.compareTo(ONE_HUNDRED) > 0) {
+                        overallPercentage = ONE_HUNDRED;
+                    }
 
                     return toResponse(
                             roadmapSkill,
                             unlockStatus.unlocked(),
                             unlockStatus.unmetPrerequisites(),
                             status,
-                            percentage
+                            manualPercentage,
+                            academicPercentage,
+                            overallPercentage
                     );
                 })
                 .toList();
@@ -166,7 +239,36 @@ public class CareerRoadmapService {
             boolean unlocked,
             List<String> unmetPrerequisites,
             String status,
-            BigDecimal progressPercentage
+            BigDecimal progressPercentage,
+            BigDecimal academicProgressPercentage
+    ) {
+        BigDecimal overallProgressPercentage =
+                progressPercentage.max(academicProgressPercentage);
+
+        return new RoadmapSkillResponse(
+                roadmapSkill.getSkill().getId(),
+                roadmapSkill.getSkill().getName(),
+                roadmapSkill.getSkill().getCategory(),
+                roadmapSkill.getSkill().getDescription(),
+                roadmapSkill.getSequenceOrder(),
+                roadmapSkill.isCore(),
+                unlocked,
+                unmetPrerequisites,
+                status,
+                progressPercentage,
+                academicProgressPercentage,
+                overallProgressPercentage
+        );
+    }
+
+    private RoadmapSkillResponse toResponse(
+            RoadmapSkill roadmapSkill,
+            boolean unlocked,
+            List<String> unmetPrerequisites,
+            String status,
+            BigDecimal progressPercentage,
+            BigDecimal academicProgressPercentage,
+            BigDecimal overallProgressPercentage
     ) {
         return new RoadmapSkillResponse(
                 roadmapSkill.getSkill().getId(),
@@ -178,7 +280,9 @@ public class CareerRoadmapService {
                 unlocked,
                 unmetPrerequisites,
                 status,
-                progressPercentage
+                progressPercentage,
+                academicProgressPercentage,
+                overallProgressPercentage
         );
     }
 }

@@ -13,6 +13,8 @@ public record RoadmapSkillResponse(
         boolean unlocked,
         List<String> unmetPrerequisites,
         String status,
-        BigDecimal progressPercentage
+        BigDecimal progressPercentage,
+        BigDecimal academicProgressPercentage,
+        BigDecimal overallProgressPercentage
 ) {
 }
