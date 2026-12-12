@@ -1,26 +1,19 @@
-
-        package com.buddy.student.dto;
+package com.buddy.student.dto;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
 public record UpdateStudentProfileRequest(
-
-        @Pattern(
-                regexp = ".*\\S.*",
-                message = "First name cannot be blank"
-        )
+        @Pattern(regexp = ".*\\S.*", message = "First name cannot be blank")
         String firstName,
 
-        @Pattern(
-                regexp = ".*\\S.*",
-                message = "Last name cannot be blank"
-        )
+        @Pattern(regexp = ".*\\S.*", message = "Last name cannot be blank")
         String lastName,
 
         @DecimalMin(value = "0.00", message = "CGPA cannot be below 0")
@@ -43,6 +36,8 @@ public record UpdateStudentProfileRequest(
         String githubUrl,
 
         @Size(max = 2048, message = "Portfolio URL is too long")
-        String portfolioUrl
-) {
-}
+        String portfolioUrl,
+
+        @Positive(message = "Section ID must be positive")
+        Long sectionId
+) {}

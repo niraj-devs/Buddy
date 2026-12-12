@@ -11,7 +11,6 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 public record CreateStudentProfileRequest(
-
         @NotNull(message = "College ID is required")
         @Positive(message = "College ID must be positive")
         Long collegeId,
@@ -38,5 +37,8 @@ public record CreateStudentProfileRequest(
 
         @NotNull(message = "Graduation year is required")
         @Min(value = 2000, message = "Graduation year must be 2000 or later")
-        Short graduationYear
+        Short graduationYear,
+
+        @Positive(message = "Section ID must be positive")
+        Long sectionId
 ) {}

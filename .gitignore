@@ -62,3 +62,6 @@ sidebar-code.txt
 # Additional local backup files
 *.priorities-backup
 *.quick-access-backup
+
+# Runtime uploaded question-bank files
+buddy-backend/uploads/

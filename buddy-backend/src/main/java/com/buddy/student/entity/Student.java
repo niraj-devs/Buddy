@@ -3,6 +3,7 @@ package com.buddy.student.entity;
 import com.buddy.academic.entity.Branch;
 import com.buddy.academic.entity.College;
 import com.buddy.academic.entity.Semester;
+import com.buddy.academic.entity.Section;
 import com.buddy.auth.entity.User;
 import com.buddy.development.entity.CareerPath;
 import jakarta.persistence.*;
@@ -67,6 +68,13 @@ public class Student {
         foreignKey = @ForeignKey(name = "fk_students_semester")
     )
     private Semester semester;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+        name = "section_id",
+        foreignKey = @ForeignKey(name = "fk_students_section")
+    )
+    private Section section;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(

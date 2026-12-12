@@ -2,9 +2,11 @@ package com.buddy.student.service;
 
 import com.buddy.academic.entity.Branch;
 import com.buddy.academic.entity.College;
+import com.buddy.academic.entity.Section;
 import com.buddy.academic.entity.Semester;
 import com.buddy.academic.repository.BranchRepository;
 import com.buddy.academic.repository.CollegeRepository;
+import com.buddy.academic.repository.SectionRepository;
 import com.buddy.academic.repository.SemesterRepository;
 import com.buddy.auth.entity.User;
 import com.buddy.auth.repository.UserRepository;
@@ -28,6 +30,7 @@ public class StudentService {
     private final CollegeRepository collegeRepository;
     private final BranchRepository branchRepository;
     private final SemesterRepository semesterRepository;
+    private final SectionRepository sectionRepository;
     private final CareerPathRepository careerPathRepository;
 
     public StudentService(
@@ -36,6 +39,7 @@ public class StudentService {
             CollegeRepository collegeRepository,
             BranchRepository branchRepository,
             SemesterRepository semesterRepository,
+            SectionRepository sectionRepository,
             CareerPathRepository careerPathRepository
     ) {
         this.studentRepository = studentRepository;
@@ -43,6 +47,7 @@ public class StudentService {
         this.collegeRepository = collegeRepository;
         this.branchRepository = branchRepository;
         this.semesterRepository = semesterRepository;
+        this.sectionRepository = sectionRepository;
         this.careerPathRepository = careerPathRepository;
     }
 
@@ -91,6 +96,8 @@ public class StudentService {
                         "Semester not found"
                 ));
 
+        Section section = resolveSection(request.sectionId(), semester);
+
         CareerPath careerPath = careerPathRepository.findById(
                         request.careerPathId())
                 .orElseThrow(() -> new ResponseStatusException(
@@ -124,6 +131,7 @@ public class StudentService {
         student.setCollege(college);
         student.setBranch(branch);
         student.setSemester(semester);
+        student.setSection(section);
         student.setCareerPath(careerPath);
         student.setRollNumber(rollNumber);
         student.setCgpa(request.cgpa());
@@ -156,6 +164,13 @@ public class StudentService {
             user.setLastName(request.lastName().trim());
         }
 
+        if (request.sectionId() != null) {
+            student.setSection(resolveSection(
+                    request.sectionId(),
+                    student.getSemester()
+            ));
+        }
+
         if (request.cgpa() != null) {
             student.setCgpa(request.cgpa());
         }
@@ -185,6 +200,27 @@ public class StudentService {
         }
 
         return mapToResponse(student);
+    }
+
+    private Section resolveSection(Long sectionId, Semester semester) {
+        if (sectionId == null) {
+            return null;
+        }
+
+        Section section = sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Section not found"
+                ));
+
+        if (!section.getSemester().getId().equals(semester.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Selected section does not belong to the selected semester"
+            );
+        }
+
+        return section;
     }
 
     private Student findStudentByEmail(String email) {
@@ -226,7 +262,9 @@ public class StudentService {
                 student.getUpdatedAt(),
                 student.getCollege().getId(),
                 student.getBranch().getId(),
-                student.getSemester().getId()
+                student.getSemester().getId(),
+                student.getSection() != null ? student.getSection().getId() : null,
+                student.getSection() != null ? student.getSection().getName() : null
         );
     }
 }

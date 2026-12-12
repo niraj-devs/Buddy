@@ -1,5 +1,4 @@
-
-        package com.buddy.student.dto;
+package com.buddy.student.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -28,6 +27,7 @@ public record StudentProfileResponse(
         LocalDateTime updatedAt,
         Long collegeId,
         Long branchId,
-        Long semesterId
-) {
-}
+        Long semesterId,
+        Long sectionId,
+        String sectionName
+) {}

@@ -62,7 +62,9 @@ public class AdminStudentService {
                 student.getUpdatedAt(),
                 student.getCollege().getId(),
                 student.getBranch().getId(),
-                student.getSemester().getId()
+                student.getSemester().getId(),
+                student.getSection() != null ? student.getSection().getId() : null,
+                student.getSection() != null ? student.getSection().getName() : null
         );
     }
 }
