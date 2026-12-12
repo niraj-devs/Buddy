@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
     getCareerPaths,
     getRoadmaps,
@@ -253,18 +253,23 @@ function CareerRoadmaps() {
                                                 <span className="roadmap-meta-category">
                                                     {skill.category || 'General'}
                                                 </span>
-                                                <span className={`roadmap-meta-status ${(skill.status || 'NOT_STARTED').toLowerCase()}`}>
-                                                    {(skill.status || 'NOT_STARTED').replaceAll('_', ' ')}
+                                                <span className={`roadmap-meta-status ${!skill.unlocked ? 'locked' : Number(skill.academicProgressPercentage || 0) >= 100 ? 'academic-complete' : (skill.status || 'NOT_STARTED').toLowerCase()}`}>
+                                                    {!skill.unlocked ? 'LOCKED' : Number(skill.academicProgressPercentage || 0) >= 100 ? 'ACADEMIC COMPLETE' : (skill.status || 'NOT_STARTED').replaceAll('_', ' ')}
                                                 </span>
                                                 <span className="roadmap-meta-percentage">
-                                                    {Number(skill.progressPercentage || 0)}%
+                                                    {Number(skill.overallProgressPercentage ?? skill.progressPercentage ?? 0)}%
                                                 </span>
                                             </div>
 
                                             <progress
-                                                value={Number(skill.progressPercentage || 0)}
+                                                value={Number(skill.overallProgressPercentage ?? skill.progressPercentage ?? 0)}
                                                 max="100"
                                             />
+
+                                            <div className="roadmap-progress-breakdown">
+                                                <span>Manual: {Number(skill.progressPercentage || 0)}%</span>
+                                                <span>Academic: {Number(skill.academicProgressPercentage || 0)}%</span>
+                                            </div>
                                             {skill.unlocked && (
                                                 <div className="roadmap-skill-update">
                                                     <label>

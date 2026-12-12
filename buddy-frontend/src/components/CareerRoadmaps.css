@@ -463,3 +463,36 @@
         width: 100%;
     }
 }
+
+
+/* Double Count: manual and academic progress */
+.roadmap-progress-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin: 12px 0 16px;
+    padding: 11px 14px;
+    background: #f7eee2;
+    border: 1px solid #ead8c1;
+    border-radius: 9px;
+    color: #704f35;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.roadmap-progress-breakdown span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.roadmap-meta-status.locked {
+    background: #f3e4d8;
+    color: #914b2d;
+}
+
+.roadmap-meta-status.academic-complete {
+    background: #e3f2e5;
+    color: #28613b;
+}
