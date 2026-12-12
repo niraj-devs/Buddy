@@ -14,4 +14,5 @@ public interface StudentQuestionAttemptRepository
         Long studentId,
         Long questionId
     );
+    boolean existsByQuestionId(Long questionId);
 }
