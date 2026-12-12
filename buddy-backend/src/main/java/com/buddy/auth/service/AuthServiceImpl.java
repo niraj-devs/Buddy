@@ -111,7 +111,10 @@ public class AuthServiceImpl implements AuthService {
                 jwtService.getAccessTokenTtlSeconds(),
                 user.getFirstName(),
                 user.getLastName(),
-                user.getEmail()
+                user.getEmail(),
+                user.getRoles().stream()
+                        .map(Role::getName)
+                        .toList()
         );
     }
 
@@ -136,7 +139,10 @@ public class AuthServiceImpl implements AuthService {
                 jwtService.getAccessTokenTtlSeconds(),
                 user.getFirstName(),
                 user.getLastName(),
-                user.getEmail()
+                user.getEmail(),
+                user.getRoles().stream()
+                        .map(Role::getName)
+                        .toList()
         );
     }
 
