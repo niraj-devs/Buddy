@@ -5,6 +5,10 @@ import com.buddy.development.dto.CreateSkillEvidenceRequest;
 import com.buddy.development.dto.SkillEvidenceResponse;
 import com.buddy.development.entity.Skill;
 import com.buddy.development.entity.SkillEvidence;
+import com.buddy.development.entity.StudentSkill;
+import com.buddy.development.repository.StudentSkillRepository;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import com.buddy.development.repository.SkillEvidenceRepository;
 import com.buddy.development.repository.SkillRepository;
 import com.buddy.student.entity.Student;
@@ -32,17 +36,20 @@ public class SkillEvidenceService {
     private final SkillRepository skillRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
+    private final StudentSkillRepository studentSkillRepository;
 
     public SkillEvidenceService(
             SkillEvidenceRepository evidenceRepository,
             SkillRepository skillRepository,
             UserRepository userRepository,
-            StudentRepository studentRepository
+            StudentRepository studentRepository,
+            StudentSkillRepository studentSkillRepository
     ) {
         this.evidenceRepository = evidenceRepository;
         this.skillRepository = skillRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
+        this.studentSkillRepository = studentSkillRepository;
     }
 
     @Transactional
@@ -163,7 +170,45 @@ public class SkillEvidenceService {
                 note == null || note.isBlank() ? null : note.trim()
         );
 
-        return toAdminResponse(evidenceRepository.save(evidence));
+        SkillEvidence reviewedEvidence = evidenceRepository.save(evidence);
+
+        if ("VERIFIED".equals(decision)) {
+            completeSkillFromVerifiedEvidence(reviewedEvidence);
+        }
+
+        return toAdminResponse(reviewedEvidence);
+    }
+
+    private void completeSkillFromVerifiedEvidence(SkillEvidence evidence) {
+        StudentSkill progress = studentSkillRepository
+                .findByStudentIdAndSkillId(
+                        evidence.getStudent().getId(),
+                        evidence.getSkill().getId()
+                )
+                .orElseGet(() -> {
+                    StudentSkill newProgress = new StudentSkill();
+                    newProgress.setStudent(evidence.getStudent());
+                    newProgress.setSkill(evidence.getSkill());
+                    newProgress.setStatus("NOT_STARTED");
+                    newProgress.setProgressPercentage(BigDecimal.ZERO);
+                    return newProgress;
+                });
+
+        LocalDateTime now = LocalDateTime.now();
+
+        if (progress.getStartedAt() == null) {
+            progress.setStartedAt(now);
+        }
+
+        progress.setStatus("COMPLETED");
+        progress.setProgressPercentage(new BigDecimal("100.00"));
+        progress.setSource("VERIFIED_EVIDENCE");
+
+        if (progress.getAchievedAt() == null) {
+            progress.setAchievedAt(now);
+        }
+
+        studentSkillRepository.save(progress);
     }
 
     private Student findStudent(String email) {

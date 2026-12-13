@@ -13,6 +13,9 @@ import com.buddy.development.repository.RoadmapSkillRepository;
 import com.buddy.development.repository.SkillPrerequisiteRepository;
 import com.buddy.development.repository.SkillRepository;
 import com.buddy.development.repository.StudentSkillRepository;
+import com.buddy.development.repository.TopicSkillMappingRepository;
+import com.buddy.academic.entity.StudentTopicProgress;
+import com.buddy.academic.repository.StudentTopicProgressRepository;
 import com.buddy.student.entity.Student;
 import com.buddy.student.repository.StudentRepository;
 import org.springframework.http.HttpStatus;
@@ -37,6 +40,8 @@ public class SkillUnlockService {
     private final SkillRepository skillRepository;
     private final RoadmapRepository roadmapRepository;
     private final RoadmapSkillRepository roadmapSkillRepository;
+    private final StudentTopicProgressRepository topicProgressRepository;
+    private final TopicSkillMappingRepository topicSkillMappingRepository;
 
     public SkillUnlockService(
             UserRepository userRepository,
@@ -45,7 +50,9 @@ public class SkillUnlockService {
             StudentSkillRepository studentSkillRepository,
             SkillRepository skillRepository,
             RoadmapRepository roadmapRepository,
-            RoadmapSkillRepository roadmapSkillRepository
+            RoadmapSkillRepository roadmapSkillRepository,
+            StudentTopicProgressRepository topicProgressRepository,
+            TopicSkillMappingRepository topicSkillMappingRepository
     ) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
@@ -54,6 +61,8 @@ public class SkillUnlockService {
         this.skillRepository = skillRepository;
         this.roadmapRepository = roadmapRepository;
         this.roadmapSkillRepository = roadmapSkillRepository;
+        this.topicProgressRepository = topicProgressRepository;
+        this.topicSkillMappingRepository = topicSkillMappingRepository;
     }
 
     @Transactional(readOnly = true)
@@ -84,6 +93,9 @@ public class SkillUnlockService {
         Map<Long, StudentSkill> progressBySkillId =
                 getProgressBySkillId(student.getId());
 
+        Map<Long, java.math.BigDecimal> academicProgressBySkillId =
+                getAcademicProgressBySkillId(student.getId());
+
         List<String> unmetPrerequisites = new ArrayList<>();
 
         // Check explicitly configured prerequisites.
@@ -96,7 +108,11 @@ public class SkillUnlockService {
 
             StudentSkill progress = progressBySkillId.get(prerequisiteId);
 
-            if (progress == null || !COMPLETED.equals(progress.getStatus())) {
+            if (!isSkillCompleted(
+                    prerequisiteId,
+                    progressBySkillId,
+                    academicProgressBySkillId
+            )) {
                 unmetPrerequisites.add(
                         prerequisite.getPrerequisiteSkill().getName()
                 );
@@ -129,8 +145,11 @@ public class SkillUnlockService {
                     StudentSkill previousProgress =
                             progressBySkillId.get(previousSkill.getId());
 
-                    if (previousProgress == null
-                            || !COMPLETED.equals(previousProgress.getStatus())) {
+                    if (!isSkillCompleted(
+                            previousSkill.getId(),
+                            progressBySkillId,
+                            academicProgressBySkillId
+                    )) {
                         if (!unmetPrerequisites.contains(previousSkill.getName())) {
                             unmetPrerequisites.add(previousSkill.getName());
                         }
@@ -147,6 +166,69 @@ public class SkillUnlockService {
                 unmetPrerequisites.isEmpty(),
                 unmetPrerequisites
         );
+    }
+
+    private boolean isSkillCompleted(
+            Long skillId,
+            Map<Long, StudentSkill> progressBySkillId,
+            Map<Long, java.math.BigDecimal> academicProgressBySkillId
+    ) {
+        StudentSkill progress = progressBySkillId.get(skillId);
+
+        if (progress != null && COMPLETED.equals(progress.getStatus())) {
+            return true;
+        }
+
+        return academicProgressBySkillId
+                .getOrDefault(skillId, java.math.BigDecimal.ZERO)
+                .compareTo(new java.math.BigDecimal("100")) >= 0;
+    }
+
+    private Map<Long, java.math.BigDecimal> getAcademicProgressBySkillId(
+            Long studentId
+    ) {
+        Map<Long, java.math.BigDecimal> topicProgressById = new HashMap<>();
+
+        for (StudentTopicProgress progress :
+                topicProgressRepository.findByStudentId(studentId)) {
+            topicProgressById.put(
+                    progress.getTopic().getId(),
+                    progress.getProgressPercentage() == null
+                            ? java.math.BigDecimal.ZERO
+                            : progress.getProgressPercentage()
+            );
+        }
+
+        Map<Long, java.math.BigDecimal> academicProgress = new HashMap<>();
+
+        for (var mapping : topicSkillMappingRepository.findAll()) {
+            java.math.BigDecimal topicPercentage = topicProgressById.getOrDefault(
+                    mapping.getTopic().getId(),
+                    java.math.BigDecimal.ZERO
+            );
+
+            java.math.BigDecimal contribution = topicPercentage
+                    .multiply(mapping.getWeightPercentage())
+                    .divide(
+                            new java.math.BigDecimal("100"),
+                            2,
+                            java.math.RoundingMode.HALF_UP
+                    );
+
+            academicProgress.merge(
+                    mapping.getSkill().getId(),
+                    contribution,
+                    java.math.BigDecimal::add
+            );
+        }
+
+        academicProgress.replaceAll(
+                (id, percentage) -> percentage.min(
+                        new java.math.BigDecimal("100")
+                )
+        );
+
+        return academicProgress;
     }
 
     private Map<Long, StudentSkill> getProgressBySkillId(Long studentId) {
