@@ -40,17 +40,20 @@ public class TaskService {
     private final MilestoneRepository milestoneRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
+    private final PlanningProgressService planningProgressService;
 
     public TaskService(
             TaskRepository taskRepository,
             MilestoneRepository milestoneRepository,
             UserRepository userRepository,
-            StudentRepository studentRepository
+            StudentRepository studentRepository,
+            PlanningProgressService planningProgressService
     ) {
         this.taskRepository = taskRepository;
         this.milestoneRepository = milestoneRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
+        this.planningProgressService = planningProgressService;
     }
 
     @Transactional
@@ -74,7 +77,9 @@ public class TaskService {
         task.setDueDate(request.dueDate());
         task.setStatus(TODO);
 
-        return mapToResponse(taskRepository.save(task));
+        Task savedTask = taskRepository.save(task);
+        planningProgressService.recalculateMilestone(milestone.getId());
+        return mapToResponse(savedTask);
     }
 
     @Transactional
@@ -197,7 +202,15 @@ public class TaskService {
             }
         }
 
-        return mapToResponse(taskRepository.save(task));
+        Task savedTask = taskRepository.save(task);
+
+        if (task.getMilestone() != null) {
+            planningProgressService.recalculateMilestone(
+                    task.getMilestone().getId()
+            );
+        }
+
+        return mapToResponse(savedTask);
     }
 
     @Transactional
@@ -205,7 +218,15 @@ public class TaskService {
         Student student = findStudentByEmail(email);
         Task task = findOwnedTask(taskId, student.getId());
 
+        Long milestoneId = task.getMilestone() != null
+                ? task.getMilestone().getId()
+                : null;
+
         taskRepository.delete(task);
+
+        if (milestoneId != null) {
+            planningProgressService.recalculateMilestone(milestoneId);
+        }
     }
 
     private Student findStudentByEmail(String email) {

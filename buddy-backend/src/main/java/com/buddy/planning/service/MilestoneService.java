@@ -37,17 +37,20 @@ public class MilestoneService {
     private final GoalRepository goalRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
+    private final PlanningProgressService planningProgressService;
 
     public MilestoneService(
             MilestoneRepository milestoneRepository,
             GoalRepository goalRepository,
             UserRepository userRepository,
-            StudentRepository studentRepository
+            StudentRepository studentRepository,
+            PlanningProgressService planningProgressService
     ) {
         this.milestoneRepository = milestoneRepository;
         this.goalRepository = goalRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
+        this.planningProgressService = planningProgressService;
     }
 
     @Transactional
@@ -77,7 +80,10 @@ public class MilestoneService {
         milestone.setTargetDate(request.targetDate());
         milestone.setStatus(NOT_STARTED);
 
-        return mapToResponse(milestoneRepository.save(milestone));
+        Milestone savedMilestone = milestoneRepository.save(milestone);
+        planningProgressService.recalculateGoal(goal.getId());
+
+        return mapToResponse(savedMilestone);
     }
 
     @Transactional(readOnly = true)
@@ -180,7 +186,10 @@ public class MilestoneService {
             }
         }
 
-        return mapToResponse(milestoneRepository.save(milestone));
+        Milestone savedMilestone = milestoneRepository.save(milestone);
+        planningProgressService.recalculateGoal(milestone.getGoal().getId());
+
+        return mapToResponse(savedMilestone);
     }
 
     @Transactional
@@ -192,7 +201,10 @@ public class MilestoneService {
                 student.getId()
         );
 
+        Long goalId = milestone.getGoal().getId();
         milestoneRepository.delete(milestone);
+
+        planningProgressService.recalculateGoal(goalId);
     }
 
     private Student findStudentByEmail(String email) {

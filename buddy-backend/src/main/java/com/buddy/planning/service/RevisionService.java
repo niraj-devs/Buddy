@@ -1,7 +1,9 @@
 package com.buddy.planning.service;
 
 import com.buddy.academic.entity.StudentTopicProgress;
+import com.buddy.academic.entity.Topic;
 import com.buddy.academic.repository.StudentTopicProgressRepository;
+import com.buddy.academic.repository.TopicRepository;
 import com.buddy.auth.entity.User;
 import com.buddy.auth.repository.UserRepository;
 import com.buddy.planning.dto.CreateRevisionRequest;
@@ -25,20 +27,24 @@ public class RevisionService {
     private static final String SCHEDULED = "SCHEDULED";
     private static final String COMPLETED = "COMPLETED";
     private static final String MISSED = "MISSED";
+    private static final String NOT_STARTED = "NOT_STARTED";
 
     private final RevisionRepository revisionRepository;
     private final StudentTopicProgressRepository progressRepository;
+    private final TopicRepository topicRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
 
     public RevisionService(
             RevisionRepository revisionRepository,
             StudentTopicProgressRepository progressRepository,
+            TopicRepository topicRepository,
             UserRepository userRepository,
             StudentRepository studentRepository
     ) {
         this.revisionRepository = revisionRepository;
         this.progressRepository = progressRepository;
+        this.topicRepository = topicRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
     }
@@ -50,15 +56,25 @@ public class RevisionService {
     ) {
         Student student = findStudentByEmail(email);
 
+        Topic topic = topicRepository.findById(request.topicId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Academic topic not found"
+                ));
+
         StudentTopicProgress progress = progressRepository
                 .findByStudentIdAndTopicId(
                         student.getId(),
-                        request.topicId()
+                        topic.getId()
                 )
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Topic progress not found for this student"
-                ));
+                .orElseGet(() -> {
+                    StudentTopicProgress newProgress =
+                            new StudentTopicProgress();
+                    newProgress.setStudent(student);
+                    newProgress.setTopic(topic);
+                    newProgress.setStatus(NOT_STARTED);
+                    return progressRepository.save(newProgress);
+                });
 
         Revision previousRevision = revisionRepository
                 .findTopByProgressIdOrderByRevisionNumberDesc(
@@ -73,7 +89,7 @@ public class RevisionService {
         Revision revision = new Revision();
         revision.setProgress(progress);
         revision.setStudent(student);
-        revision.setTopic(progress.getTopic());
+        revision.setTopic(topic);
         revision.setRevisionNumber(nextRevisionNumber);
         revision.setScheduledDate(request.scheduledDate());
         revision.setStatus(SCHEDULED);
