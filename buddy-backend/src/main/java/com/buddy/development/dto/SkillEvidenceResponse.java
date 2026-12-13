@@ -13,6 +13,8 @@ public record SkillEvidenceResponse(
         String referenceUrl,
         LocalDate evidenceDate,
         String verificationStatus,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        LocalDateTime reviewedAt,
+        String reviewNote
 ) {
 }

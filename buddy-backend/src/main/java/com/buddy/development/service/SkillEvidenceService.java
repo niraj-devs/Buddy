@@ -1,5 +1,6 @@
 package com.buddy.development.service;
 
+import com.buddy.development.dto.AdminSkillEvidenceResponse;
 import com.buddy.development.dto.CreateSkillEvidenceRequest;
 import com.buddy.development.dto.SkillEvidenceResponse;
 import com.buddy.development.entity.Skill;
@@ -16,9 +17,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class SkillEvidenceService {
+
+    private static final Set<String> REVIEW_STATUSES =
+            Set.of("VERIFIED", "REJECTED");
+
+    private static final Set<String> ALL_STATUSES =
+            Set.of("PENDING", "VERIFIED", "REJECTED");
 
     private final SkillEvidenceRepository evidenceRepository;
     private final SkillRepository skillRepository;
@@ -93,6 +101,71 @@ public class SkillEvidenceService {
                 .toList();
     }
 
+    @Transactional
+    public List<AdminSkillEvidenceResponse> getAdminEvidence(String status) {
+        String filter = status == null || status.isBlank()
+                ? "PENDING"
+                : status.trim().toUpperCase();
+
+        if (!ALL_STATUSES.contains(filter)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Status must be PENDING, VERIFIED or REJECTED"
+            );
+        }
+
+        return evidenceRepository
+                .findByVerificationStatusOrderByCreatedAtAsc(filter)
+                .stream()
+                .map(this::toAdminResponse)
+                .toList();
+    }
+
+    @Transactional
+    public AdminSkillEvidenceResponse reviewEvidence(
+            Long evidenceId,
+            String adminEmail,
+            String status,
+            String note
+    ) {
+        String decision = status == null
+                ? ""
+                : status.trim().toUpperCase();
+
+        if (!REVIEW_STATUSES.contains(decision)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Review status must be VERIFIED or REJECTED"
+            );
+        }
+
+        SkillEvidence evidence = evidenceRepository.findById(evidenceId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Evidence not found"
+                ));
+
+        if (!"PENDING".equals(evidence.getVerificationStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only pending evidence can be reviewed"
+            );
+        }
+
+        User admin = userRepository.findByEmail(adminEmail)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Admin user not found"
+                ));
+
+        evidence.setVerificationStatus(decision);
+        evidence.setReviewedByUserId(admin.getId());
+        evidence.setReviewedAt(java.time.LocalDateTime.now());
+        evidence.setReviewNote(
+                note == null || note.isBlank() ? null : note.trim()
+        );
+
+        return toAdminResponse(evidenceRepository.save(evidence));
+    }
+
     private Student findStudent(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -116,7 +189,42 @@ public class SkillEvidenceService {
                 evidence.getReferenceUrl(),
                 evidence.getEvidenceDate(),
                 evidence.getVerificationStatus(),
-                evidence.getCreatedAt()
+                evidence.getCreatedAt(),
+                evidence.getReviewedAt(),
+                evidence.getReviewNote()
+        );
+    }
+
+    private AdminSkillEvidenceResponse toAdminResponse(
+            SkillEvidence evidence
+    ) {
+        Student student = evidence.getStudent();
+        User studentUser = student.getUser();
+
+        String studentName = studentUser.getFirstName()
+                + (studentUser.getLastName() == null
+                || studentUser.getLastName().isBlank()
+                ? ""
+                : " " + studentUser.getLastName());
+
+        return new AdminSkillEvidenceResponse(
+                evidence.getId(),
+                student.getId(),
+                studentName,
+                studentUser.getEmail(),
+                student.getRollNumber(),
+                evidence.getSkill().getId(),
+                evidence.getSkill().getName(),
+                evidence.getEvidenceType(),
+                evidence.getTitle(),
+                evidence.getDescription(),
+                evidence.getReferenceUrl(),
+                evidence.getEvidenceDate(),
+                evidence.getVerificationStatus(),
+                evidence.getCreatedAt(),
+                evidence.getReviewedByUserId(),
+                evidence.getReviewedAt(),
+                evidence.getReviewNote()
         );
     }
 }

@@ -10,6 +10,10 @@ public interface SkillEvidenceRepository
 
     List<SkillEvidence> findByStudentId(Long studentId);
 
+    List<SkillEvidence> findByVerificationStatusOrderByCreatedAtAsc(
+        String verificationStatus
+    );
+
     List<SkillEvidence> findByStudentIdAndSkillId(
         Long studentId,
         Long skillId
