@@ -1,13 +1,15 @@
 package com.buddy.development.controller;
 
 import com.buddy.development.dto.AdminSkillResponse;
+import com.buddy.development.entity.Skill;
 import com.buddy.development.repository.SkillRepository;
 import org.springframework.data.domain.Sort;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/skills")
@@ -23,12 +25,76 @@ public class AdminSkillController {
     public List<AdminSkillResponse> getAllSkills() {
         return skillRepository.findAll(Sort.by(Sort.Direction.ASC, "name"))
                 .stream()
-                .map(skill -> new AdminSkillResponse(
-                        skill.getId(),
-                        skill.getName(),
-                        skill.getCategory(),
-                        skill.getDescription()
-                ))
+                .map(this::toResponse)
                 .toList();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public AdminSkillResponse createSkill(
+            @RequestBody Map<String, String> request) {
+
+        String name = required(request, "name");
+        String category = required(request, "category");
+
+        if (skillRepository.existsByName(name)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "A skill with this name already exists");
+        }
+
+        Skill skill = new Skill();
+        skill.setName(name);
+        skill.setCategory(category);
+        skill.setDescription(clean(request.get("description")));
+
+        return toResponse(skillRepository.save(skill));
+    }
+
+    @PutMapping("/{id}")
+    public AdminSkillResponse updateSkill(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> request) {
+
+        Skill skill = skillRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Skill not found"));
+
+        String name = required(request, "name");
+        String category = required(request, "category");
+
+        skillRepository.findByName(name).ifPresent(existing -> {
+            if (!existing.getId().equals(id)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, "A skill with this name already exists");
+            }
+        });
+
+        skill.setName(name);
+        skill.setCategory(category);
+        skill.setDescription(clean(request.get("description")));
+
+        return toResponse(skillRepository.save(skill));
+    }
+
+    private String required(Map<String, String> request, String field) {
+        String value = request.get(field);
+        if (value == null || value.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, field + " is required");
+        }
+        return value.trim();
+    }
+
+    private String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private AdminSkillResponse toResponse(Skill skill) {
+        return new AdminSkillResponse(
+                skill.getId(),
+                skill.getName(),
+                skill.getCategory(),
+                skill.getDescription()
+        );
     }
 }
