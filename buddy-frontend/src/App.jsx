@@ -26,6 +26,8 @@ import ProtectedRoute from './components/auth/ProtectedRoute'
 import AdminProtectedRoute from './components/auth/AdminProtectedRoute'
 import AdminAcademicManagement from './components/AdminAcademicManagement'
 import AdminOpportunityManagement from './components/AdminOpportunityManagement'
+import AdminRoadmapManagement from './components/AdminRoadmapManagement'
+import AdminSkillManagement from './components/AdminSkillManagement'
 import Dashboard from './components/Dashboard'
 import SkillsManagement from './components/SkillsManagement'
 import CareerRoadmaps from './components/CareerRoadmaps'
@@ -78,11 +80,11 @@ function AppContent() {
                                 element={<AdminAcademicManagement />}
                             />                            <Route
                                 path="/admin/roadmaps"
-                                element={<AdminModulePlaceholder title="Career Roadmaps" description="Manage career learning paths, roadmap structures and skill prerequisites." />}
+                                element={<AdminRoadmapManagement />}
                             />
                             <Route
                                 path="/admin/skills"
-                                element={<AdminModulePlaceholder title="Skill Library" description="Manage platform-wide skills, categories and skill relationships." />}
+                                element={<AdminSkillManagement />}
                             />
                             <Route
                                 path="/admin/opportunities"
