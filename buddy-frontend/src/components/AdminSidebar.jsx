@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import {
     LayoutDashboard, GraduationCap, BriefcaseBusiness,
     Users, FolderKanban, ChartNoAxesCombined, Settings,
-    ShieldCheck, X, BookOpen, Network
+    ShieldCheck, X, BookOpen, Network, ClipboardCheck
 } from 'lucide-react'
 import './AdminSidebar.css'
 
@@ -24,6 +24,7 @@ const groups = [
         items: [
             { to: '/admin/roadmaps', label: 'Career Roadmaps', icon: Network },
             { to: '/admin/skills', label: 'Skill Library', icon: BookOpen },
+            { to: '/admin/evidence', label: 'Evidence Reviews', icon: ClipboardCheck },
             { to: '/admin/opportunities', label: 'Opportunities', icon: BriefcaseBusiness },
         ],
     },

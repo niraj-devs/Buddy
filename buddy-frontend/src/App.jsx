@@ -28,6 +28,7 @@ import AdminAcademicManagement from './components/AdminAcademicManagement'
 import AdminOpportunityManagement from './components/AdminOpportunityManagement'
 import AdminRoadmapManagement from './components/AdminRoadmapManagement'
 import AdminSkillManagement from './components/AdminSkillManagement'
+import AdminEvidenceReview from './components/AdminEvidenceReview'
 import Dashboard from './components/Dashboard'
 import SkillsManagement from './components/SkillsManagement'
 import CareerRoadmaps from './components/CareerRoadmaps'
@@ -85,6 +86,10 @@ function AppContent() {
                             <Route
                                 path="/admin/skills"
                                 element={<AdminSkillManagement />}
+                            />
+                            <Route
+                                path="/admin/evidence"
+                                element={<AdminEvidenceReview />}
                             />
                             <Route
                                 path="/admin/opportunities"

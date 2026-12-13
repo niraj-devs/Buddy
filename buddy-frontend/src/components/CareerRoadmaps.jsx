@@ -5,6 +5,8 @@ import {
     getRoadmapSkills,
     getRoadmapProgress,
     updateSkillProgress,
+    submitSkillEvidence,
+    getSkillEvidence,
 } from '../services/careerRoadmapService'
 import './CareerRoadmaps.css'
 
@@ -20,6 +22,13 @@ function CareerRoadmaps() {
     const [updatingSkillId, setUpdatingSkillId] = useState(null)
     const [progressError, setProgressError] = useState('')
     const [progressSuccess, setProgressSuccess] = useState('')
+    const [evidenceSkillId, setEvidenceSkillId] = useState(null)
+    const [evidenceItems, setEvidenceItems] = useState({})
+    const [evidenceForm, setEvidenceForm] = useState({
+        evidenceType: 'PROJECT', title: '', description: '', referenceUrl: '', evidenceDate: ''
+    })
+    const [evidenceSaving, setEvidenceSaving] = useState(false)
+    const [evidenceMessage, setEvidenceMessage] = useState('')
 
     useEffect(() => {
         const controller = new AbortController()
@@ -142,6 +151,55 @@ function CareerRoadmaps() {
             setProgressError(err.message || 'Unable to update skill progress.')
         } finally {
             setUpdatingSkillId(null)
+        }
+    }
+    const openEvidence = async skillId => {
+        if (evidenceSkillId === skillId) {
+            setEvidenceSkillId(null)
+            return
+        }
+
+        setEvidenceSkillId(skillId)
+        setEvidenceMessage('')
+
+        try {
+            const data = await getSkillEvidence(skillId)
+            setEvidenceItems(current => ({ ...current, [skillId]: data || [] }))
+        } catch (err) {
+            setEvidenceMessage(err.message)
+        }
+    }
+
+    const handleEvidenceSubmit = async event => {
+        event.preventDefault()
+        if (!evidenceSkillId) return
+
+        if (!evidenceForm.title.trim()) {
+            setEvidenceMessage('Evidence title is required.')
+            return
+        }
+
+        setEvidenceSaving(true)
+        setEvidenceMessage('')
+        try {
+            await submitSkillEvidence(evidenceSkillId, {
+                ...evidenceForm,
+                title: evidenceForm.title.trim(),
+                description: evidenceForm.description.trim(),
+                referenceUrl: evidenceForm.referenceUrl.trim() || null,
+                evidenceDate: evidenceForm.evidenceDate || null,
+            })
+
+            const updated = await getSkillEvidence(evidenceSkillId)
+            setEvidenceItems(current => ({ ...current, [evidenceSkillId]: updated || [] }))
+            setEvidenceForm({
+                evidenceType: 'PROJECT', title: '', description: '', referenceUrl: '', evidenceDate: ''
+            })
+            setEvidenceMessage('Evidence submitted. It is now pending review.')
+        } catch (err) {
+            setEvidenceMessage(err.message)
+        } finally {
+            setEvidenceSaving(false)
         }
     }
     const percentage = Number(progress?.progressPercentage ?? 0)
@@ -307,6 +365,92 @@ function CareerRoadmaps() {
                                                 </div>
                                             )}
 
+                                            {skill.unlocked && (
+                                                <div className="roadmap-evidence">
+                                                    <button
+                                                        type="button"
+                                                        className="roadmap-evidence-toggle"
+                                                        onClick={() => openEvidence(skill.skillId)}
+                                                    >
+                                                        {evidenceSkillId === skill.skillId ? 'Close evidence' : 'Submit / view evidence'}
+                                                    </button>
+
+                                                    {evidenceSkillId === skill.skillId && (
+                                                        <div className="roadmap-evidence-panel">
+                                                            <h4>Skill evidence</h4>
+                                                            <form onSubmit={handleEvidenceSubmit}>
+                                                                <label>
+                                                                    Evidence type
+                                                                    <select
+                                                                        value={evidenceForm.evidenceType}
+                                                                        onChange={event => setEvidenceForm(current => ({ ...current, evidenceType: event.target.value }))}
+                                                                    >
+                                                                        {['PROJECT', 'GITHUB', 'CERTIFICATION', 'ACADEMIC', 'ASSESSMENT', 'MANUAL'].map(type => (
+                                                                            <option key={type} value={type}>{type}</option>
+                                                                        ))}
+                                                                    </select>
+                                                                </label>
+                                                                <label>
+                                                                    Title
+                                                                    <input
+                                                                        required
+                                                                        maxLength="200"
+                                                                        value={evidenceForm.title}
+                                                                        onChange={event => setEvidenceForm(current => ({ ...current, title: event.target.value }))}
+                                                                        placeholder="e.g. Spring Boot REST API project"
+                                                                    />
+                                                                </label>
+                                                                <label>
+                                                                    Description
+                                                                    <textarea
+                                                                        rows="3"
+                                                                        value={evidenceForm.description}
+                                                                        onChange={event => setEvidenceForm(current => ({ ...current, description: event.target.value }))}
+                                                                        placeholder="Describe what you completed..."
+                                                                    />
+                                                                </label>
+                                                                <label>
+                                                                    Reference URL
+                                                                    <input
+                                                                        type="url"
+                                                                        value={evidenceForm.referenceUrl}
+                                                                        onChange={event => setEvidenceForm(current => ({ ...current, referenceUrl: event.target.value }))}
+                                                                        placeholder="https://github.com/..."
+                                                                    />
+                                                                </label>
+                                                                <label>
+                                                                    Evidence date
+                                                                    <input
+                                                                        type="date"
+                                                                        value={evidenceForm.evidenceDate}
+                                                                        onChange={event => setEvidenceForm(current => ({ ...current, evidenceDate: event.target.value }))}
+                                                                    />
+                                                                </label>
+                                                                <button type="submit" disabled={evidenceSaving}>
+                                                                    {evidenceSaving ? 'Submitting...' : 'Submit evidence'}
+                                                                </button>
+                                                            </form>
+
+                                                            {evidenceMessage && <p className="roadmap-evidence-message">{evidenceMessage}</p>}
+
+                                                            <div className="roadmap-evidence-history">
+                                                                <h4>Previous submissions</h4>
+                                                                {(evidenceItems[skill.skillId] || []).length === 0 ? (
+                                                                    <p>No evidence submitted for this skill yet.</p>
+                                                                ) : evidenceItems[skill.skillId].map(item => (
+                                                                    <article key={item.id}>
+                                                                        <strong>{item.title}</strong>
+                                                                        <span className={`roadmap-evidence-status ${(item.verificationStatus || 'PENDING').toLowerCase()}`}>
+                                                                            {item.verificationStatus || 'PENDING'}
+                                                                        </span>
+                                                                        {item.reviewNote && <p>Review note: {item.reviewNote}</p>}
+                                                                    </article>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                             {!skill.unlocked && (
                                                 <p className="roadmap-prerequisites">
                                                     Prerequisites: {

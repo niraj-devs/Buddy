@@ -50,3 +50,13 @@ export const reorderRoadmapSkills = (id, items) => request(roadmaps, `/${id}/ski
 export const getSkillPrerequisites = id => request(roadmaps, `/skills/${id}/prerequisites`)
 export const addSkillPrerequisite = (id, prerequisiteSkillId) => request(roadmaps, `/skills/${id}/prerequisites`, { method: 'POST', body: json({ prerequisiteSkillId }) })
 export const removeSkillPrerequisite = id => request(roadmaps, `/prerequisites/${id}`, { method: 'DELETE' })
+const evidence = '/api/admin/development/evidence'
+
+export const getAdminEvidence = status =>
+    request(evidence, `?status=${encodeURIComponent(status || 'PENDING')}`)
+
+export const reviewAdminEvidence = (id, status, note) =>
+    request(evidence, `/${id}/review`, {
+        method: 'PATCH',
+        body: json({ status, note }),
+    })
