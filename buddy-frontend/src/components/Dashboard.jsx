@@ -14,6 +14,7 @@ import { getMyTasks, createTask, updateTaskStatus, deleteTaskById } from '../ser
 
 
 import { getAcademicProgressSummary } from '../services/academicService'
+import { getMyDashboardSummary } from '../services/dashboardService'
 
 import { getMySkills } from '../services/skillService'
 import DashboardGoalProgress from './DashboardGoalProgress'
@@ -224,6 +225,7 @@ function Dashboard() {
     const [backendTasks, setBackendTasks] = useState(null)
     const [academicProgress, setAcademicProgress] = useState(null)
     const [studentSkills, setStudentSkills] = useState(null)
+    const [dashboardSummary, setDashboardSummary] = useState(null)
     const [tasksLoading, setTasksLoading] = useState(true)
     const [tasksError, setTasksError] = useState('')
     const [taskActionError, setTaskActionError] = useState('')
@@ -414,6 +416,25 @@ const dashboardStats = stats.map((stat) =>
           }
         : stat
 )
+
+    // Fetch consolidated student dashboard metrics
+    useEffect(() => {
+        const controller = new AbortController()
+
+        getMyDashboardSummary(controller.signal)
+            .then((data) => {
+                if (!controller.signal.aborted) {
+                    setDashboardSummary(data)
+                }
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) {
+                    console.error('Dashboard summary fetch failed:', error)
+                }
+            })
+
+        return () => controller.abort()
+    }, [])
 
     // Fetch student skills from Spring Boot
     useEffect(() => {
@@ -662,6 +683,62 @@ const dashboardStats = stats.map((stat) =>
                 </section>
 
                 <DashboardGoalProgress />
+
+                <section className="dashboard-planning-overview">
+                    <div className="dashboard-panel-heading">
+                        <div>
+                            <p className="dashboard-eyebrow">YOUR PROGRESS</p>
+                            <h2>Planning Overview</h2>
+                        </div>
+                        <span className="dashboard-panel-count">
+                            GOALS · TASKS · REVISIONS
+                        </span>
+                    </div>
+
+                    <div className="dashboard-planning-grid">
+                        <article className="dashboard-planning-card">
+                            <span className="dashboard-planning-label">Goals</span>
+                            <strong>
+                                {dashboardSummary
+                                    ? `${dashboardSummary.goalsCompleted}/${dashboardSummary.goalsTracked}`
+                                    : '—'}
+                            </strong>
+                            <span>
+                                {dashboardSummary
+                                    ? `${dashboardSummary.goalsInProgress} in progress`
+                                    : 'Loading goals...'}
+                            </span>
+                        </article>
+
+                        <article className="dashboard-planning-card">
+                            <span className="dashboard-planning-label">Tasks</span>
+                            <strong>
+                                {dashboardSummary
+                                    ? `${dashboardSummary.tasksCompleted}/${dashboardSummary.tasksTracked}`
+                                    : '—'}
+                            </strong>
+                            <span>
+                                {dashboardSummary
+                                    ? `${dashboardSummary.tasksInProgress} in progress`
+                                    : 'Loading tasks...'}
+                            </span>
+                        </article>
+
+                        <article className="dashboard-planning-card">
+                            <span className="dashboard-planning-label">Revisions</span>
+                            <strong>
+                                {dashboardSummary
+                                    ? dashboardSummary.revisionsCompleted
+                                    : '—'}
+                            </strong>
+                            <span>
+                                {dashboardSummary
+                                    ? `${dashboardSummary.revisionsScheduled} scheduled · ${dashboardSummary.revisionsMissed} missed`
+                                    : 'Loading revisions...'}
+                            </span>
+                        </article>
+                    </div>
+                </section>
 
                 <section
     className="dashboard-deadlines-section"

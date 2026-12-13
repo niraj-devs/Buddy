@@ -2690,3 +2690,57 @@ html[data-buddy-theme="dark"] .dashboard-page .dashboard-sidebar {
     color: #ffffff !important;
     border-color: #245edb;
 }
+
+/* Planning overview */
+.dashboard-planning-overview {
+    margin-top: 24px;
+    padding: 25px;
+    background: var(--dashboard-surface);
+    border: 1px solid var(--dashboard-border);
+    border-radius: 10px;
+}
+
+.dashboard-planning-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.dashboard-planning-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    padding: 19px;
+    background: var(--dashboard-background, #faf9f6);
+    border: 1px solid var(--dashboard-border);
+    border-radius: 9px;
+}
+
+.dashboard-planning-label {
+    color: var(--dashboard-muted, #788078);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.dashboard-planning-card strong {
+    color: var(--dashboard-text, #29352d);
+    font-size: 27px;
+    font-weight: 800;
+}
+
+.dashboard-planning-card > span:last-child {
+    color: var(--dashboard-muted, #788078);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+    .dashboard-planning-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-planning-overview {
+        padding: 19px 16px;
+    }
+}
