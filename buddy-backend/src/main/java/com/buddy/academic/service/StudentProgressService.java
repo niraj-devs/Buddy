@@ -237,19 +237,42 @@ public class StudentProgressService {
                 .map(Topic::getId)
                 .collect(java.util.stream.Collectors.toSet());
 
-        long completedTopics = progressRepository
-                .findByStudentId(student.getId())
-                .stream()
+        List<StudentTopicProgress> semesterProgress =
+                progressRepository.findByStudentId(student.getId())
+                        .stream()
+                        .filter(progress -> semesterTopicIds.contains(
+                                progress.getTopic().getId()))
+                        .toList();
+
+        long completedTopics = semesterProgress.stream()
                 .filter(progress -> COMPLETED.equals(progress.getStatus()))
-                .filter(progress -> semesterTopicIds.contains(
-                        progress.getTopic().getId()))
                 .count();
+
+        Map<Long, BigDecimal> progressByTopicId = new HashMap<>();
+
+        semesterProgress.forEach(progress ->
+                progressByTopicId.put(
+                        progress.getTopic().getId(),
+                        progress.getProgressPercentage() == null
+                                ? BigDecimal.ZERO
+                                : progress.getProgressPercentage()
+                )
+        );
+
+        BigDecimal totalProgress = topics.stream()
+                .map(topic -> progressByTopicId.getOrDefault(
+                        topic.getId(),
+                        BigDecimal.ZERO
+                ))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal percentage = totalTopics == 0
                 ? BigDecimal.ZERO
-                : BigDecimal.valueOf(completedTopics * 100)
-                        .divide(BigDecimal.valueOf(totalTopics), 2,
-                                java.math.RoundingMode.HALF_UP);
+                : totalProgress.divide(
+                        BigDecimal.valueOf(totalTopics),
+                        2,
+                        java.math.RoundingMode.HALF_UP
+                );
 
         return new AcademicProgressSummaryResponse(
                 totalTopics,
