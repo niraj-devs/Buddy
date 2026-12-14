@@ -159,6 +159,8 @@ public class StudentSkillService {
             );
         }
 
+        studentSkill.setSource("SELF_REPORTED");
+
         LocalDateTime now = LocalDateTime.now();
 
         if (studentSkill.getStartedAt() == null) {
@@ -193,10 +195,19 @@ public class StudentSkillService {
         Student student = findStudentByEmail(email);
 
         Roadmap roadmap = roadmapRepository.findById(roadmapId)
+                .filter(Roadmap::isActive)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Roadmap not found"
                 ));
+
+        if (!roadmap.getCareerPath().getId()
+                .equals(student.getCareerPath().getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Roadmap not found"
+            );
+        }
 
         List<RoadmapSkill> roadmapSkills =
                 roadmapSkillRepository

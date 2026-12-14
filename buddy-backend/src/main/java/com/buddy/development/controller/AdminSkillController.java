@@ -10,6 +10,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/admin/skills")
@@ -35,7 +37,7 @@ public class AdminSkillController {
             @RequestBody Map<String, String> request) {
 
         String name = required(request, "name");
-        String category = required(request, "category");
+        String category = validCategory(required(request, "category"));
 
         if (skillRepository.existsByName(name)) {
             throw new ResponseStatusException(
@@ -60,7 +62,7 @@ public class AdminSkillController {
                         HttpStatus.NOT_FOUND, "Skill not found"));
 
         String name = required(request, "name");
-        String category = required(request, "category");
+        String category = validCategory(required(request, "category"));
 
         skillRepository.findByName(name).ifPresent(existing -> {
             if (!existing.getId().equals(id)) {
@@ -82,7 +84,19 @@ public class AdminSkillController {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, field + " is required");
         }
-        return value.trim();
+        value = value.trim();
+        if (field.equals("name") && value.length() > 150) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill name cannot exceed 150 characters");
+        }
+        return value;
+    }
+
+    private String validCategory(String value) {
+        String category = value.toUpperCase(Locale.ROOT);
+        if (!Set.of("LANGUAGE", "FRAMEWORK", "LIBRARY", "DATABASE", "TOOL", "CONCEPT", "PLATFORM").contains(category)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid skill category");
+        }
+        return category;
     }
 
     private String clean(String value) {

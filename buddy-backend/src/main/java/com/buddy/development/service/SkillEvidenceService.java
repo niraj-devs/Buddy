@@ -37,19 +37,22 @@ public class SkillEvidenceService {
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
     private final StudentSkillRepository studentSkillRepository;
+    private final SkillCompletionSyncService completionSyncService;
 
     public SkillEvidenceService(
             SkillEvidenceRepository evidenceRepository,
             SkillRepository skillRepository,
             UserRepository userRepository,
             StudentRepository studentRepository,
-            StudentSkillRepository studentSkillRepository
+            StudentSkillRepository studentSkillRepository,
+            SkillCompletionSyncService completionSyncService
     ) {
         this.evidenceRepository = evidenceRepository;
         this.skillRepository = skillRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.studentSkillRepository = studentSkillRepository;
+        this.completionSyncService = completionSyncService;
     }
 
     @Transactional
@@ -174,6 +177,11 @@ public class SkillEvidenceService {
 
         if ("VERIFIED".equals(decision)) {
             completeSkillFromVerifiedEvidence(reviewedEvidence);
+        } else {
+            completionSyncService.synchronize(
+                    reviewedEvidence.getStudent(),
+                    reviewedEvidence.getSkill().getId()
+            );
         }
 
         return toAdminResponse(reviewedEvidence);

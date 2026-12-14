@@ -29,19 +29,22 @@ public class ProjectService {
     private final SkillEvidenceRepository evidenceRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
+    private final SkillCompletionSyncService completionSyncService;
 
     public ProjectService(
             ProjectRepository projectRepository,
             SkillRepository skillRepository,
             SkillEvidenceRepository evidenceRepository,
             UserRepository userRepository,
-            StudentRepository studentRepository
+            StudentRepository studentRepository,
+            SkillCompletionSyncService completionSyncService
     ) {
         this.projectRepository = projectRepository;
         this.skillRepository = skillRepository;
         this.evidenceRepository = evidenceRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
+        this.completionSyncService = completionSyncService;
     }
 
     @Transactional
@@ -116,12 +119,23 @@ public class ProjectService {
         Student student = findStudent(email);
         Project project = findOwnedProject(projectId, student.getId());
 
+        List<Long> affectedSkillIds = evidenceRepository
+                .findByProjectIdAndStudentId(project.getId(), student.getId())
+                .stream()
+                .map(evidence -> evidence.getSkill().getId())
+                .distinct()
+                .toList();
+
         evidenceRepository.deleteByProjectIdAndStudentId(
                 project.getId(),
                 student.getId()
         );
 
         projectRepository.delete(project);
+
+        affectedSkillIds.forEach(skillId ->
+                completionSyncService.synchronize(student, skillId)
+        );
     }
 
     private void synchronizeSkills(
@@ -171,10 +185,16 @@ public class ProjectService {
                         Function.identity()
                 ));
 
+        Set<Long> affectedSkillIds = new HashSet<>();
+
         List<SkillEvidence> evidenceToDelete = existingEvidence.stream()
                 .filter(evidence ->
                         !requestedSkills.containsKey(evidence.getSkill().getId()))
                 .toList();
+
+        for (SkillEvidence evidence : evidenceToDelete) {
+            affectedSkillIds.add(evidence.getSkill().getId());
+        }
 
         evidenceRepository.deleteAll(evidenceToDelete);
 
@@ -183,6 +203,10 @@ public class ProjectService {
         for (Skill skill : skills) {
             SkillEvidence evidence = existingBySkill.get(skill.getId());
 
+            String referenceUrl = project.getRepositoryUrl() != null
+                    ? project.getRepositoryUrl()
+                    : project.getLiveDemoUrl();
+
             if (evidence == null) {
                 evidence = new SkillEvidence();
                 evidence.setStudent(student);
@@ -190,24 +214,40 @@ public class ProjectService {
                 evidence.setProject(project);
                 evidence.setEvidenceType("PROJECT");
                 evidence.setVerificationStatus("PENDING");
+            } else {
+                boolean evidenceChanged =
+                        !Objects.equals(evidence.getTitle(), project.getTitle())
+                        || !Objects.equals(evidence.getDescription(), project.getDescription())
+                        || !Objects.equals(evidence.getReferenceUrl(), referenceUrl)
+                        || !Objects.equals(evidence.getEvidenceDate(), project.getEndDate());
+
+                if (evidenceChanged) {
+                    if ("VERIFIED".equals(evidence.getVerificationStatus())) {
+                        affectedSkillIds.add(skill.getId());
+                    }
+
+                    evidence.setVerificationStatus("PENDING");
+                    evidence.setReviewedByUserId(null);
+                    evidence.setReviewedAt(null);
+                    evidence.setReviewNote(null);
+                }
             }
 
             evidence.setTitle(project.getTitle());
             evidence.setDescription(project.getDescription());
-            evidence.setReferenceUrl(
-                    project.getRepositoryUrl() != null
-                            ? project.getRepositoryUrl()
-                            : project.getLiveDemoUrl()
-            );
+            evidence.setReferenceUrl(referenceUrl);
             evidence.setEvidenceDate(project.getEndDate());
 
             evidenceToSave.add(evidence);
         }
 
         evidenceRepository.saveAll(evidenceToSave);
-    }
 
-    private void applyRequest(
+        affectedSkillIds.forEach(skillId ->
+                completionSyncService.synchronize(student, skillId)
+        );
+    }
+private void applyRequest(
             Project project,
             String title,
             String description,

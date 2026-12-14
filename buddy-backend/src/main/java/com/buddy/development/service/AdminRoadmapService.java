@@ -155,13 +155,55 @@ public class AdminRoadmapService {
     @Transactional
     public List<Map<String, Object>> reorderSkills(Long roadmapId, List<Map<String, Object>> items) {
         roadmap(roadmapId);
+
+        if (items == null || items.isEmpty()) {
+            throw badRequest("At least one roadmap skill is required");
+        }
+
+        Set<Long> seenSkillIds = new HashSet<>();
+        Set<Integer> seenSequences = new HashSet<>();
+        List<RoadmapSkill> rows = new ArrayList<>();
+        List<Integer> sequences = new ArrayList<>();
+
         for (Map<String, Object> item : items) {
-            Long skillId = Long.valueOf(item.get("skillId").toString());
-            Integer sequence = Integer.valueOf(item.get("sequenceOrder").toString());
+            if (item == null || item.get("skillId") == null || item.get("sequenceOrder") == null) {
+                throw badRequest("Each item must contain skillId and sequenceOrder");
+            }
+
+            Long skillId;
+            Integer sequence;
+
+            try {
+                skillId = Long.valueOf(item.get("skillId").toString());
+                sequence = Integer.valueOf(item.get("sequenceOrder").toString());
+            } catch (NumberFormatException ex) {
+                throw badRequest("Skill IDs and sequence orders must be valid integers");
+            }
+
+            if (skillId < 1) {
+                throw badRequest("Skill ID must be greater than 0");
+            }
+            if (sequence < 1) {
+                throw badRequest("Sequence order must be at least 1");
+            }
+            if (!seenSkillIds.add(skillId)) {
+                throw badRequest("Duplicate skill ID: " + skillId);
+            }
+            if (!seenSequences.add(sequence)) {
+                throw badRequest("Duplicate sequence order: " + sequence);
+            }
+
             RoadmapSkill row = roadmapSkillRepository.findByRoadmapIdAndSkillId(roadmapId, skillId)
                     .orElseThrow(() -> notFound("Skill is not assigned to this roadmap: " + skillId));
-            row.setSequenceOrder(sequence);
+
+            rows.add(row);
+            sequences.add(sequence);
         }
+
+        for (int i = 0; i < rows.size(); i++) {
+            rows.get(i).setSequenceOrder(sequences.get(i));
+        }
+
         return getRoadmapSkills(roadmapId);
     }
 
