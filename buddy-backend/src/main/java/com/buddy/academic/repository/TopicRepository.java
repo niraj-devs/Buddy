@@ -12,4 +12,6 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
     List<Topic> findByPrerequisitesId(Long prerequisiteTopicId);
 
     List<Topic> findByUnitSubjectSemesterId(Long semesterId);
+
+    boolean existsByIdAndUnitSubjectSemesterId(Long topicId, Long semesterId);
 }

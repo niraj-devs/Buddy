@@ -62,6 +62,16 @@ public class RevisionService {
                         "Academic topic not found"
                 ));
 
+        if (!topicRepository.existsByIdAndUnitSubjectSemesterId(
+                topic.getId(),
+                student.getSemester().getId()
+        )) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Academic topic not found"
+            );
+        }
+
         StudentTopicProgress progress = progressRepository
                 .findByStudentIdAndTopicId(
                         student.getId(),
