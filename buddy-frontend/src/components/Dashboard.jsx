@@ -330,7 +330,6 @@ const addTask = async (event) => {
         ])
 
         setNewTaskTitle('')
-        setNewTaskTitle('')
         setShowAddTask(false)
     } catch (error) {
         console.error('Failed to add task:', error)

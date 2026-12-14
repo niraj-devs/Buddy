@@ -140,7 +140,7 @@ export const uploadAdminQuestionBankFile = async (file, sectionId) => {
     const response = await fetch(`${BASE_URL}/question-bank-files`, {
         method: 'POST',
         headers: {
-            Authorization: `Bearer ${token}`,
+            'Authorization': `Bearer ${token}`,
         },
         body: formData,
     })
