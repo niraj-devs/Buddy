@@ -5,6 +5,8 @@ import com.buddy.auth.dto.LoginResponse;
 import com.buddy.auth.dto.RegisterRequest;
 import com.buddy.auth.dto.RegisterResponse;
 
+import java.time.Instant;
+
 public interface AuthService {
 
     RegisterResponse register(RegisterRequest request);
@@ -13,6 +15,10 @@ public interface AuthService {
 
     LoginResponse refresh(String refreshToken);
 
-    void logout(String refreshToken);
+    void logout(
+            String refreshToken,
+            String authenticatedEmail,
+            String accessTokenId,
+            Long accessTokenUserId,
+            Instant accessTokenExpiration);
 }
-

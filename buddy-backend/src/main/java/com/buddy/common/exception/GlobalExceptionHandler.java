@@ -3,7 +3,6 @@ package com.buddy.common.exception;
 import com.buddy.auth.exception.DuplicateEmailException;
 import com.buddy.auth.exception.InvalidCredentialsException;
 import com.buddy.auth.exception.InvalidRefreshTokenException;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;

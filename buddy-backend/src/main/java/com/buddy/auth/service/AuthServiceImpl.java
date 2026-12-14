@@ -6,6 +6,7 @@ import com.buddy.auth.dto.RegisterRequest;
 import com.buddy.auth.dto.RegisterResponse;
 import com.buddy.auth.exception.DuplicateEmailException;
 import com.buddy.auth.exception.InvalidCredentialsException;
+import com.buddy.auth.exception.InvalidRefreshTokenException;
 import org.springframework.security.authentication.BadCredentialsException;
 import com.buddy.auth.entity.Role;
 import com.buddy.auth.entity.User;
@@ -18,6 +19,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.Objects;
+
 @Service
 public class AuthServiceImpl implements AuthService {
 
@@ -27,6 +31,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final AccessTokenRevocationService accessTokenRevocationService;
 
     public AuthServiceImpl(
             UserRepository userRepository,
@@ -34,7 +39,8 @@ public class AuthServiceImpl implements AuthService {
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             JwtService jwtService,
-            RefreshTokenService refreshTokenService) {
+            RefreshTokenService refreshTokenService,
+            AccessTokenRevocationService accessTokenRevocationService) {
 
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -42,6 +48,7 @@ public class AuthServiceImpl implements AuthService {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
+        this.accessTokenRevocationService = accessTokenRevocationService;
     }
 
     @Override
@@ -148,9 +155,28 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public void logout(String refreshToken) {
-        refreshTokenService.revokeRefreshToken(refreshToken);
+    public void logout(
+            String rawRefreshToken,
+            String authenticatedEmail,
+            String accessTokenId,
+            Long accessTokenUserId,
+            Instant accessTokenExpiration) {
+
+        User authenticatedUser = userRepository.findByEmail(authenticatedEmail)
+                .orElseThrow(() -> new InvalidCredentialsException(
+                        "Authenticated user not found"));
+
+        if (!authenticatedUser.getId().equals(accessTokenUserId)) {
+            throw new InvalidCredentialsException(
+                    "Access token subject does not match authenticated user");
+        }
+
+        refreshTokenService.revokeRefreshToken(
+                rawRefreshToken,
+                authenticatedUser.getId());
+
+        accessTokenRevocationService.revoke(
+                accessTokenId,
+                accessTokenExpiration);
     }
 }
-
-

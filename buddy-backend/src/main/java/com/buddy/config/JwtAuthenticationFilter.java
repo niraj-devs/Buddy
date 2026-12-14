@@ -1,5 +1,6 @@
 package com.buddy.config;
 
+import com.buddy.auth.service.AccessTokenRevocationService;
 import com.buddy.auth.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -21,9 +22,13 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final AccessTokenRevocationService revocationService;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            AccessTokenRevocationService revocationService) {
         this.jwtService = jwtService;
+        this.revocationService = revocationService;
     }
 
     @Override
@@ -43,10 +48,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     Claims claims = jwtService.validateAndParse(token);
 
                     String email = claims.get("email", String.class);
+                    String tokenId = claims.getId();
 
-                    if (email == null || email.isBlank()) {
+                    if (email == null || email.isBlank()
+                            || tokenId == null || tokenId.isBlank()
+                            || claims.getExpiration() == null
+                            || revocationService.isRevoked(tokenId)) {
                         throw new IllegalArgumentException(
-                                "JWT email claim is missing");
+                                "JWT is invalid or revoked");
                     }
 
                     Object roleClaim = claims.get("roles");

@@ -123,8 +123,13 @@ public class RefreshTokenService {
 
     }
     @Transactional
-    public void revokeRefreshToken(String rawToken) {
+    public void revokeRefreshToken(String rawToken, Long expectedUserId) {
         RefreshToken storedToken = validateRefreshTokenForUpdate(rawToken);
+
+        if (!storedToken.getUser().getId().equals(expectedUserId)) {
+            throw new InvalidRefreshTokenException(
+                    "Refresh token does not belong to authenticated user");
+        }
 
         storedToken.setRevoked(true);
         refreshTokenRepository.saveAndFlush(storedToken);
