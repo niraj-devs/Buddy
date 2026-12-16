@@ -6,7 +6,7 @@
 target/
 
 # Environment / secrets
-.env
+buddy-backend/.env
 application-local.yml
 application-local.properties
 
@@ -21,7 +21,7 @@ Thumbs.db
 **/src/main/resources/application-*.yaml
 
 # Environment and private credentials
-.env
+buddy-backend/.env
 .env.*
 !.env.example
 !.env.sample

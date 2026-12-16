@@ -33,15 +33,18 @@ public class GoalService {
     private final GoalRepository goalRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
+    private final PlanningProgressService planningProgressService;
 
     public GoalService(
             GoalRepository goalRepository,
             UserRepository userRepository,
-            StudentRepository studentRepository
+            StudentRepository studentRepository,
+            PlanningProgressService planningProgressService
     ) {
         this.goalRepository = goalRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
+        this.planningProgressService = planningProgressService;
     }
 
     @Transactional
@@ -110,20 +113,14 @@ public class GoalService {
             goal.setTargetDate(request.targetDate());
         }
 
-        if (request.status() != null) {
-            String status = request.status().trim().toUpperCase();
+        // Status is automatically calculated based on milestone progress.
+        // Manual status updates are not allowed to prevent conflicts with
+        // PlanningProgressService.recalculateGoal(). Use milestone updates instead.
+        // The status will be recalculated after save by the calling service.
 
-            if (!ALLOWED_STATUSES.contains(status)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid goal status. Allowed values: " + ALLOWED_STATUSES
-                );
-            }
-
-            goal.setStatus(status);
-        }
-
-        return mapToResponse(goalRepository.save(goal));
+        Goal savedGoal = goalRepository.save(goal);
+        planningProgressService.recalculateGoal(savedGoal.getId());
+        return mapToResponse(savedGoal);
     }
 
     @Transactional

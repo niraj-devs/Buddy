@@ -29,6 +29,18 @@ public class PlanningProgressService {
         this.taskRepository = taskRepository;
     }
 
+    /**
+     * Recalculates milestone status based on its tasks.
+     *
+     * Business Rule: Cancelled tasks are treated as "abandoned" and excluded
+     * from progress calculations. A task with CANCELLED status represents
+     * work the user chose to drop and should not contribute to milestone progress.
+     *
+     * Progress calculation:
+     * - All active tasks COMPLETED -> Milestone COMPLETED
+     * - Any active task IN_PROGRESS/TODO -> Milestone IN_PROGRESS
+     * - All active tasks NOT_STARTED or only CANCELLED -> Milestone NOT_STARTED
+     */
     @Transactional
     public void recalculateMilestone(Long milestoneId) {
         Milestone milestone = milestoneRepository.findById(milestoneId)
@@ -40,38 +52,50 @@ public class PlanningProgressService {
 
         List<Task> tasks = taskRepository.findByMilestoneId(milestoneId);
 
-        if (tasks.isEmpty()) {
-            return;
+        // Filter out cancelled tasks - they represent abandoned work
+        List<Task> activeTasks = tasks.stream()
+                .filter(task -> !"CANCELLED".equals(task.getStatus()))
+                .toList();
+
+        if (activeTasks.isEmpty()) {
+            // No active tasks means milestone is not started
+            milestone.setStatus("NOT_STARTED");
+            milestone.setCompletedAt(null);
+        } else {
+            boolean allCompleted = activeTasks.stream()
+                    .allMatch(task -> "COMPLETED".equals(task.getStatus()));
+
+            boolean hasProgress = activeTasks.stream()
+                    .anyMatch(task ->
+                            "TODO".equals(task.getStatus())
+                            || "IN_PROGRESS".equals(task.getStatus())
+                    );
+
+            String newStatus = allCompleted
+                    ? "COMPLETED"
+                    : hasProgress ? "IN_PROGRESS" : "NOT_STARTED";
+
+            milestone.setStatus(newStatus);
+            milestone.setCompletedAt(
+                    "COMPLETED".equals(newStatus)
+                            ? milestone.getCompletedAt() == null
+                                ? LocalDateTime.now()
+                                : milestone.getCompletedAt()
+                            : null
+            );
         }
-
-        boolean allCompleted = tasks.stream()
-                .allMatch(task -> "COMPLETED".equals(task.getStatus()));
-
-        boolean hasProgress = tasks.stream()
-                .anyMatch(task ->
-                        "TODO".equals(task.getStatus())
-                        || "IN_PROGRESS".equals(task.getStatus())
-                        || "COMPLETED".equals(task.getStatus())
-                );
-
-        String newStatus = allCompleted
-                ? "COMPLETED"
-                : hasProgress ? "IN_PROGRESS" : "NOT_STARTED";
-
-        milestone.setStatus(newStatus);
-        milestone.setCompletedAt(
-                "COMPLETED".equals(newStatus)
-                        ? milestone.getCompletedAt() == null
-                            ? LocalDateTime.now()
-                            : milestone.getCompletedAt()
-                        : null
-        );
 
         milestoneRepository.save(milestone);
 
         recalculateGoal(milestone.getGoal().getId());
     }
 
+    /**
+     * Recalculates goal status based on its milestones.
+     *
+     * Business Rule: Cancelled milestones are treated as "abandoned" and excluded
+     * from progress calculations. Goal status is derived from active milestones only.
+     */
     @Transactional
     public void recalculateGoal(Long goalId) {
         Goal goal = goalRepository.findById(goalId).orElse(null);
@@ -83,15 +107,22 @@ public class PlanningProgressService {
         List<Milestone> milestones =
                 milestoneRepository.findByGoalIdOrderBySequenceNumber(goalId);
 
-        if (milestones.isEmpty()) {
+        // Filter out cancelled milestones - they represent abandoned work
+        List<Milestone> activeMilestones = milestones.stream()
+                .filter(milestone -> !"CANCELLED".equals(milestone.getStatus()))
+                .toList();
+
+        if (activeMilestones.isEmpty()) {
+            goal.setStatus("NOT_STARTED");
+            goalRepository.save(goal);
             return;
         }
 
-        boolean allCompleted = milestones.stream()
+        boolean allCompleted = activeMilestones.stream()
                 .allMatch(milestone ->
                         "COMPLETED".equals(milestone.getStatus()));
 
-        boolean hasProgress = milestones.stream()
+        boolean hasProgress = activeMilestones.stream()
                 .anyMatch(milestone ->
                         "IN_PROGRESS".equals(milestone.getStatus())
                         || "COMPLETED".equals(milestone.getStatus()));

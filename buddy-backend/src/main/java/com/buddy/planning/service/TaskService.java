@@ -186,8 +186,7 @@ public class TaskService {
             if (!ALLOWED_STATUSES.contains(status)) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Invalid task status. Allowed values: "
-                                + ALLOWED_STATUSES
+                        "Invalid task status. Allowed values: " + ALLOWED_STATUSES
                 );
             }
 
@@ -204,10 +203,9 @@ public class TaskService {
 
         Task savedTask = taskRepository.save(task);
 
-        if (task.getMilestone() != null) {
-            planningProgressService.recalculateMilestone(
-                    task.getMilestone().getId()
-            );
+        // Calculate and set milestone and goal status from task progress
+        if (savedTask.getMilestone() != null) {
+            planningProgressService.recalculateMilestone(savedTask.getMilestone().getId());
         }
 
         return mapToResponse(savedTask);

@@ -21,7 +21,7 @@ public class JwtService {
     private final long accessTokenTtlSeconds;
 
     public JwtService(
-            @Value("${JWT_SECRET}") String jwtSecret,
+            @Value("${jwt.secret}") String jwtSecret,
             @Value("${buddy.auth.access-token-ttl-seconds:900}")
             long accessTokenTtlSeconds) {
 

@@ -164,30 +164,12 @@ public class MilestoneService {
             milestone.setTargetDate(request.targetDate());
         }
 
-        if (request.status() != null) {
-            String status = request.status().trim().toUpperCase();
-
-            if (!ALLOWED_STATUSES.contains(status)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Invalid milestone status. Allowed values: "
-                                + ALLOWED_STATUSES
-                );
-            }
-
-            milestone.setStatus(status);
-
-            if (COMPLETED.equals(status)) {
-                if (milestone.getCompletedAt() == null) {
-                    milestone.setCompletedAt(LocalDateTime.now());
-                }
-            } else {
-                milestone.setCompletedAt(null);
-            }
-        }
+        // Status is automatically calculated based on task progress.
+        // Manual status updates are not allowed to prevent conflicts with
+        // PlanningProgressService.recalculateMilestone(). Use task updates instead.
 
         Milestone savedMilestone = milestoneRepository.save(milestone);
-        planningProgressService.recalculateGoal(milestone.getGoal().getId());
+        planningProgressService.recalculateMilestone(savedMilestone.getId());
 
         return mapToResponse(savedMilestone);
     }
