@@ -51,6 +51,10 @@ public class Task {
     @Column(nullable = false, length = 20)
     private String status = "TODO";
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 

@@ -50,6 +50,10 @@ public class Milestone {
     @Column(nullable = false, length = 20)
     private String status = "NOT_STARTED";
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 

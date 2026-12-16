@@ -24,5 +24,9 @@ public record UpdateTaskRequest(
     @FutureOrPresent(message = "Due date cannot be in the past")
     LocalDate dueDate,
 
+    @Pattern(
+        regexp = "^(TODO|IN_PROGRESS|COMPLETED|CANCELLED)$",
+        message = "Status must be TODO, IN_PROGRESS, COMPLETED, or CANCELLED"
+    )
     String status
 ) {}

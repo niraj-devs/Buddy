@@ -43,6 +43,10 @@ public class Goal {
     @Column(nullable = false, length = 20)
     private String status = "NOT_STARTED";
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
