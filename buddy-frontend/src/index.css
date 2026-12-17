@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 /* =================================
    1. GLOBAL DESIGN VARIABLES
 ================================= */
@@ -62,8 +62,10 @@ body {
     padding-top: 80px;
 }
 
-.app-with-navbar {
-    padding-top: 80px;
+@media (max-width: 680px) {
+    .app-with-navbar {
+        padding-top: 124px;
+    }
 }
 
 .app-fullscreen {
