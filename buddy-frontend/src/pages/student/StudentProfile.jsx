@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
     ArrowLeft,
@@ -11,13 +11,10 @@ import {
     UserRound,
 } from 'lucide-react'
 import './StudentProfile.css'
+import { apiFetch } from '../../services/api'
 import StudentProfileSetup from './StudentProfileSetup'
+import { getMyProfile, hasRole } from '../../services/authService'
 
-const API_URL = '/api/students/me'
-
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
 
 const getInitials = (firstName = '', lastName = '') =>
     `${firstName.trim().charAt(0)}${lastName.trim().charAt(0)}`.toUpperCase() || 'S'
@@ -42,14 +39,7 @@ export default function StudentProfile() {
 
         async function loadProfile() {
             try {
-                const token = getAccessToken()
-
-                if (!token) {
-                    throw new Error('Your session has expired. Please log in again.')
-                }
-
-                const response = await fetch(API_URL, {
-                    headers: { Authorization: `Bearer ${token}` },
+                const response = await apiFetch('/students/me', {
                     signal: controller.signal,
                 })
 
@@ -98,21 +88,11 @@ export default function StudentProfile() {
         setError('')
         setSuccess('')
 
-        const token = getAccessToken()
-        if (!token) {
-            setError('Your session has expired. Please log in again.')
-            return
-        }
-
         setSaving(true)
 
         try {
-            const response = await fetch(API_URL, {
+            const response = await apiFetch('/students/me', {
                 method: 'PATCH',
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'application/json',
-                },
                 body: JSON.stringify({
                     bio: form.bio,
                     profilePictureUrl: form.profilePictureUrl,
@@ -159,7 +139,7 @@ export default function StudentProfile() {
         setForm({
             bio: createdProfile.bio ?? '',
             profilePictureUrl: createdProfile.profilePictureUrl ?? '',
-            linkedinUrl: createdProfile.linkedinUrl ?? '',
+            linkedinUrl: createdProfile.profilePictureUrl ?? '',
             githubUrl: createdProfile.githubUrl ?? '',
             portfolioUrl: createdProfile.portfolioUrl ?? '',
         })
