@@ -20,16 +20,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class StudentSkillService {
 
     private static final String NOT_STARTED = "NOT_STARTED";
-    private static final String IN_PROGRESS = "IN_PROGRESS";
     private static final String COMPLETED = "COMPLETED";
 
     private final StudentSkillRepository studentSkillRepository;
@@ -39,6 +40,7 @@ public class StudentSkillService {
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
     private final SkillUnlockService skillUnlockService;
+    private final SkillProgressCalculationService progressCalculationService;
 
     public StudentSkillService(
             StudentSkillRepository studentSkillRepository,
@@ -47,7 +49,8 @@ public class StudentSkillService {
             RoadmapSkillRepository roadmapSkillRepository,
             UserRepository userRepository,
             StudentRepository studentRepository,
-            SkillUnlockService skillUnlockService
+            SkillUnlockService skillUnlockService,
+            SkillProgressCalculationService progressCalculationService
     ) {
         this.studentSkillRepository = studentSkillRepository;
         this.skillRepository = skillRepository;
@@ -56,54 +59,36 @@ public class StudentSkillService {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.skillUnlockService = skillUnlockService;
+        this.progressCalculationService = progressCalculationService;
     }
+
     @Transactional(readOnly = true)
     public List<StudentSkillResponse> getMySkills(String email) {
         Student student = findStudentByEmail(email);
+        Roadmap roadmap = findActiveRoadmapForStudent(student);
 
-        Roadmap roadmap = roadmapRepository.findAll()
-                .stream()
-                .filter(Roadmap::isActive)
-                .filter(candidate -> candidate.getCareerPath().getId()
-                        .equals(student.getCareerPath().getId()))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "No active roadmap found for your career path"
-                ));
+        List<RoadmapSkill> roadmapSkills =
+                roadmapSkillRepository.findByRoadmapIdOrderBySequenceOrder(
+                        roadmap.getId());
 
-        Map<Long, StudentSkill> progressBySkillId = new HashMap<>();
+        Map<Long, StudentSkill> manualProgress =
+                getManualProgressBySkillId(student.getId());
 
-        for (StudentSkill studentSkill :
-                studentSkillRepository.findByStudentId(student.getId())) {
-            progressBySkillId.put(
-                    studentSkill.getSkill().getId(),
-                    studentSkill
-            );
-        }
+        Map<Long, BigDecimal> academicProgress =
+                progressCalculationService.getAcademicProgressBySkillId(
+                        student.getId(),
+                        roadmapSkills.stream()
+                                .map(item -> item.getSkill().getId())
+                                .toList()
+                );
 
-        return roadmapSkillRepository
-                .findByRoadmapIdOrderBySequenceOrder(roadmap.getId())
-                .stream()
-                .map(roadmapSkill -> {
-                    Skill skill = roadmapSkill.getSkill();
-
-                    StudentSkill progress =
-                            progressBySkillId.get(skill.getId());
-
-                    if (progress != null) {
-                        return mapToResponse(progress);
-                    }
-
-                    return new StudentSkillResponse(
-                            skill.getId(),
-                            skill.getName(),
-                            skill.getCategory(),
-                            NOT_STARTED,
-                            BigDecimal.ZERO.setScale(2),
-                            null,
-                            null,
-                            null
+        return roadmapSkills.stream()
+                .map(item -> {
+                    Skill skill = item.getSkill();
+                    return mapToResponse(
+                            skill,
+                            manualProgress.get(skill.getId()),
+                            academicProgress.get(skill.getId())
                     );
                 })
                 .toList();
@@ -136,6 +121,20 @@ public class StudentSkillService {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Skill is locked. Complete its prerequisites first."
+            );
+        }
+
+        BigDecimal academicProgress =
+                progressCalculationService.getAcademicProgressBySkillId(
+                        student.getId(),
+                        Set.of(skillId)
+                ).getOrDefault(skillId, BigDecimal.ZERO);
+
+        if (academicProgress.compareTo(new BigDecimal("100")) >= 0
+                && percentage.compareTo(new BigDecimal("100")) < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Academically completed skill progress cannot be reduced"
             );
         }
 
@@ -179,12 +178,14 @@ public class StudentSkillService {
             studentSkill.setProgressPercentage(BigDecimal.ZERO);
             studentSkill.setAchievedAt(null);
         } else {
-            studentSkill.setStatus(IN_PROGRESS);
+            studentSkill.setStatus("IN_PROGRESS");
             studentSkill.setProgressPercentage(percentage);
             studentSkill.setAchievedAt(null);
         }
 
-        return mapToResponse(studentSkillRepository.save(studentSkill));
+        StudentSkill saved = studentSkillRepository.save(studentSkill);
+
+        return mapToResponse(saved.getSkill(), saved, academicProgress);
     }
 
     @Transactional(readOnly = true)
@@ -213,37 +214,24 @@ public class StudentSkillService {
                 roadmapSkillRepository
                         .findByRoadmapIdOrderBySequenceOrder(roadmapId);
 
-        Map<Long, StudentSkill> progressBySkillId = new HashMap<>();
+        Map<Long, StudentSkill> manualProgress =
+                getManualProgressBySkillId(student.getId());
 
-        for (StudentSkill studentSkill :
-                studentSkillRepository.findByStudentId(student.getId())) {
-            progressBySkillId.put(
-                    studentSkill.getSkill().getId(),
-                    studentSkill
-            );
-        }
+        Map<Long, BigDecimal> academicProgress =
+                progressCalculationService.getAcademicProgressBySkillId(
+                        student.getId(),
+                        roadmapSkills.stream()
+                                .map(item -> item.getSkill().getId())
+                                .toList()
+                );
 
         List<StudentSkillResponse> skillResponses = roadmapSkills.stream()
-                .map(roadmapSkill -> {
-                    StudentSkill studentSkill = progressBySkillId.get(
-                            roadmapSkill.getSkill().getId()
-                    );
-
-                    if (studentSkill != null) {
-                        return mapToResponse(studentSkill);
-                    }
-
-                    Skill skill = roadmapSkill.getSkill();
-
-                    return new StudentSkillResponse(
-                            skill.getId(),
-                            skill.getName(),
-                            skill.getCategory(),
-                            NOT_STARTED,
-                            BigDecimal.ZERO.setScale(2),
-                            null,
-                            null,
-                            null
+                .map(item -> {
+                    Skill skill = item.getSkill();
+                    return mapToResponse(
+                            skill,
+                            manualProgress.get(skill.getId()),
+                            academicProgress.get(skill.getId())
                     );
                 })
                 .toList();
@@ -255,13 +243,13 @@ public class StudentSkillService {
                 .count();
 
         BigDecimal percentage = totalSkills == 0
-                ? BigDecimal.ZERO.setScale(2)
+                ? new BigDecimal("0.00")
                 : BigDecimal.valueOf(completedSkills)
                         .multiply(new BigDecimal("100"))
                         .divide(
                                 BigDecimal.valueOf(totalSkills),
                                 2,
-                                java.math.RoundingMode.HALF_UP
+                                RoundingMode.HALF_UP
                         );
 
         return new RoadmapProgressResponse(
@@ -272,6 +260,63 @@ public class StudentSkillService {
                 percentage,
                 skillResponses
         );
+    }
+
+    private Map<Long, StudentSkill> getManualProgressBySkillId(Long studentId) {
+        Map<Long, StudentSkill> result = new HashMap<>();
+
+        for (StudentSkill progress :
+                studentSkillRepository.findByStudentId(studentId)) {
+            result.put(progress.getSkill().getId(), progress);
+        }
+
+        return result;
+    }
+
+    private StudentSkillResponse mapToResponse(
+            Skill skill,
+            StudentSkill manualProgress,
+            BigDecimal academicProgress
+    ) {
+        BigDecimal manualPercentage = manualProgress == null
+                ? BigDecimal.ZERO
+                : manualProgress.getProgressPercentage();
+
+        BigDecimal effectiveProgress =
+                progressCalculationService.getEffectiveProgress(
+                        manualPercentage,
+                        academicProgress
+                );
+
+        String effectiveStatus =
+                progressCalculationService.getEffectiveStatus(
+                        manualProgress == null ? null : manualProgress.getStatus(),
+                        effectiveProgress
+                );
+
+        return new StudentSkillResponse(
+                skill.getId(),
+                skill.getName(),
+                skill.getCategory(),
+                effectiveStatus,
+                effectiveProgress,
+                manualProgress == null ? null : manualProgress.getProficiencyLevel(),
+                manualProgress == null ? null : manualProgress.getStartedAt(),
+                manualProgress == null ? null : manualProgress.getAchievedAt()
+        );
+    }
+
+    private Roadmap findActiveRoadmapForStudent(Student student) {
+        return roadmapRepository.findAll()
+                .stream()
+                .filter(Roadmap::isActive)
+                .filter(candidate -> candidate.getCareerPath().getId()
+                        .equals(student.getCareerPath().getId()))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "No active roadmap found for your career path"
+                ));
     }
 
     private Student findStudentByEmail(String email) {
@@ -286,20 +331,5 @@ public class StudentSkillService {
                         HttpStatus.NOT_FOUND,
                         "Student profile has not been created"
                 ));
-    }
-
-    private StudentSkillResponse mapToResponse(StudentSkill studentSkill) {
-        Skill skill = studentSkill.getSkill();
-
-        return new StudentSkillResponse(
-                skill.getId(),
-                skill.getName(),
-                skill.getCategory(),
-                studentSkill.getStatus(),
-                studentSkill.getProgressPercentage(),
-                studentSkill.getProficiencyLevel(),
-                studentSkill.getStartedAt(),
-                studentSkill.getAchievedAt()
-        );
     }
 }
