@@ -1,116 +1,1011 @@
-.workspace-menu-toggle {
+.workspace-menu-backdrop {
     position: fixed;
-    top: 96px;
-    left: 16px;
-    z-index: 1100;
+    inset: 82px 0 0;
+    z-index: 1040;
+    width: 100%;
+    height: calc(100% - 82px);
+    padding: 0;
+    border: 0;
+    background: rgba(10, 16, 22, .16);
+    cursor: default;
+    animation: workspace-backdrop-in .2s ease both;
+}
+
+.workspace-bottom-nav {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 1050;
     display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 4px;
+    width: min(1040px, calc(100% - 32px));
+    padding: 10px 12px;
+    overflow: hidden;
+    border: 1px solid rgba(218, 226, 235, .9);
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 15% 120%, rgba(79, 190, 205, .17), transparent 42%),
+        radial-gradient(ellipse at 85% -20%, rgba(100, 190, 225, .15), transparent 44%),
+        rgba(255, 255, 255, .96);
+    box-shadow: 0 8px 30px rgba(20, 35, 55, .18);
+    backdrop-filter: blur(16px);
+    transform: translateX(-50%);
+    animation: workspace-bar-in .26s cubic-bezier(.2, .8, .2, 1) both;
+    isolation: isolate;
+}
+
+.workspace-bottom-nav::before,
+.workspace-bottom-nav::after {
+    position: absolute;
+    z-index: -1;
+    content: "";
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(55, 177, 199, .24) 0%, rgba(55, 177, 199, .06) 45%, transparent 72%);
+    filter: blur(2px);
+}
+
+.workspace-bottom-nav::before {
+    width: 120px;
+    height: 90px;
+    left: 12%;
+    bottom: -65px;
+    animation: workspace-water-float 5s ease-in-out infinite;
+}
+
+.workspace-bottom-nav::after {
+    width: 150px;
+    height: 100px;
+    right: 12%;
+    bottom: -72px;
+    animation: workspace-water-float 6.5s ease-in-out infinite reverse;
+}
+
+.workspace-bottom-link {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1 1 0;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 5px;
-    width: 60px;
-    height: 60px;
-    padding: 8px;
-    border: 1px solid #d9dee5;
-    border-radius: 11px;
-    background: #fff;
-    color: #111;
-    box-shadow: 0 4px 14px rgba(0,0,0,.12);
-    cursor: pointer;
-}
-.workspace-menu-bars {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-.workspace-menu-bars span {
-    width: 24px;
-    height: 3px;
-    border-radius: 2px;
-    background: #111;
-}
-.workspace-menu-label {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1px;
-}
-.workspace-menu-backdrop {
-    position: fixed;
-    inset: 80px 0 0;
-    z-index: 1090;
-    background: rgba(0,0,0,.35);
-}
-.workspace-menu-panel {
-    position: fixed;
-    top: 80px;
-    bottom: 0;
-    left: 0;
-    z-index: 1095;
-    width: min(280px, 85vw);
-    padding: 94px 20px 24px;
-    background: #0c0f0e;
-    color: #fff;
-    box-shadow: 10px 0 35px rgba(0,0,0,.18);
-    transform: translateX(-110%);
-    transition: transform .22s ease;
-    overflow-y: auto;
-}
-.workspace-menu-panel.is-open {
-    transform: translateX(0);
-}
-.workspace-menu-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-    font-size: 23px;
-}
-.workspace-menu-heading button {
+    min-width: 0;
+    min-height: 54px;
+    padding: 5px 4px;
     border: 0;
+    border-radius: 10px;
     background: transparent;
-    color: #fff;
-    font-size: 28px;
-    cursor: pointer;
-}
-.workspace-menu-caption {
-    margin-bottom: 12px;
-    color: #9aa69f;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2px;
-}
-.workspace-menu-panel nav {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.workspace-menu-link {
-    padding: 13px 15px;
-    border-radius: 9px;
-    color: #e4ebe6;
+    color: #647184;
     text-decoration: none;
-    font-weight: 600;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, transform .18s ease;
 }
-.workspace-menu-link:hover,
-.workspace-menu-link.is-active {
-    background: #24382b;
-    color: #a4e6bd;
+
+.workspace-bottom-link:hover,
+.workspace-bottom-link.is-active {
+    color: #176b45;
+    background: #eaf5ee;
 }
-.workspace-menu-toggle:focus-visible,
-.workspace-menu-link:focus-visible {
+
+.workspace-bottom-link:hover {
+    transform: translateY(-2px);
+}
+
+.workspace-bottom-link:focus-visible {
     outline: 3px solid #3478f6;
+    outline-offset: 2px;
+}
+
+.workspace-account-link {
+    flex: 0 0 74px;
+    border-left: 1px solid rgba(100, 113, 132, .2);
+    border-radius: 0 10px 10px 0;
+}
+
+.workspace-navbar-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 15px;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease;
+}
+
+.workspace-navbar-menu-trigger:hover,
+.workspace-navbar-menu-trigger[aria-expanded="true"] {
+    background: rgba(255, 255, 255, .16);
+    border-color: rgba(255, 255, 255, .4);
+}
+
+.workspace-navbar-menu-trigger:focus-visible {
+    outline: 3px solid #8bbcff;
     outline-offset: 3px;
 }
-@media (max-width: 700px) {
-    .workspace-menu-toggle {
-        top: 88px;
-        left: 10px;
-        width: 54px;
-        height: 54px;
+
+@keyframes workspace-bar-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 18px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
     }
 }
+
+@keyframes workspace-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes workspace-water-float {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) scale(.92);
+    }
+    50% {
+        transform: translate3d(12px, -24px, 0) scale(1.12);
+    }
+}
+
+@media (max-width: 700px) {
+    .workspace-bottom-nav {
+        justify-content: flex-start;
+        gap: 3px;
+        width: calc(100% - 20px);
+        bottom: 10px;
+        padding: 8px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .workspace-bottom-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .workspace-bottom-link {
+        flex: 0 0 68px;
+        min-height: 52px;
+        font-size: 9px;
+    }
+
+    .workspace-account-link {
+        flex-basis: 68px;
+    }
+
+    .workspace-menu-backdrop {
+        top: 82px;
+        height: calc(100% - 82px);
+    }
+
+    .workspace-navbar-menu-trigger {
+        min-height: 38px;
+        padding: 7px 11px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .workspace-menu-panel {
+    .workspace-bottom-nav,
+    .workspace-bottom-nav::before,
+    .workspace-bottom-nav::after,
+    .workspace-menu-backdrop {
+        animation: none;
+    }
+
+    .workspace-bottom-link {
         transition: none;
+    }
+}
+/* =====================================================
+   WORKSPACE NAVIGATION — DESKTOP NAVBAR / COMPACT MENU
+===================================================== */
+
+/* Desktop: show all workspace links inside the navbar. */
+.workspace-bottom-nav {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    z-index: 1;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: auto;
+    min-width: 0;
+    padding: 0 8px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    transform: none;
+    animation: none;
+    isolation: auto;
+    scrollbar-width: none;
+}
+
+.workspace-bottom-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.workspace-bottom-nav::before,
+.workspace-bottom-nav::after {
+    display: none;
+}
+
+.workspace-bottom-link {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    min-height: 40px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    color: #d1d5db;
+    font-size: 11px;
+}
+
+.workspace-bottom-link:hover,
+.workspace-bottom-link.is-active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, .13);
+}
+
+.workspace-bottom-link:hover {
+    transform: translateY(-1px);
+}
+
+.workspace-account-link {
+    flex: 0 0 auto;
+    border-left: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 0 9px 9px 0;
+}
+
+.workspace-navbar-menu-trigger {
+    display: none;
+}
+
+/* Compact: replace inline links with the Menu trigger and dropdown. */
+@media (max-width: 900px) {
+    .workspace-navbar-menu-trigger {
+        display: inline-flex;
+        flex-shrink: 0;
+    }
+
+    .workspace-menu-backdrop {
+        position: fixed;
+        inset: 82px 0 0;
+        z-index: 1040;
+        width: 100%;
+        height: calc(100% - 82px);
+        padding: 0;
+        border: 0;
+        background: rgba(10, 16, 22, .24);
+        cursor: default;
+        animation: workspace-backdrop-in .2s ease both;
+    }
+
+    .workspace-bottom-nav {
+        position: fixed;
+        top: 82px;
+        right: 16px;
+        left: auto;
+        bottom: auto;
+        z-index: 1050;
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 4px;
+        width: min(360px, calc(100vw - 32px));
+        max-height: calc(100vh - 100px);
+        padding: 12px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        border: 1px solid rgba(218, 226, 235, .9);
+        border-radius: 16px;
+        background:
+            radial-gradient(ellipse at 15% 120%, rgba(79, 190, 205, .17), transparent 42%),
+            radial-gradient(ellipse at 85% -20%, rgba(100, 190, 225, .15), transparent 44%),
+            rgba(255, 255, 255, .97);
+        box-shadow: 0 8px 30px rgba(20, 35, 55, .22);
+        backdrop-filter: blur(16px);
+        transform: none;
+        animation: none;
+        isolation: isolate;
+        width: 260px;
+        max-width: calc(100vw - 32px);
+    }
+
+    .workspace-bottom-nav.is-open {
+        display: flex;
+        animation: workspace-dropdown-in .2s ease both;
+    }
+
+    .workspace-bottom-nav::before,
+    .workspace-bottom-nav::after {
+        display: block;
+    }
+
+    .workspace-bottom-link {
+        flex: 0 0 auto;
+        justify-content: flex-start;
+        min-height: 44px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        color: #647184;
+        font-size: 13px;
+    }
+
+    .workspace-bottom-link:hover,
+    .workspace-bottom-link.is-active {
+        color: #176b45;
+        background: #eaf5ee;
+    }
+
+    .workspace-account-link {
+        flex: 0 0 auto;
+        border-top: 1px solid rgba(100, 113, 132, .2);
+        border-left: 0;
+        border-radius: 0 0 9px 9px;
+    }
+}
+
+@keyframes workspace-dropdown-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-bottom-nav.is-open,
+    .workspace-menu-backdrop {
+        animation: none;
+    }
+}
+/* =====================================================
+   WORKSPACE MORE MENU — DESKTOP DROPDOWN
+===================================================== */
+.workspace-more-wrapper {
+    position: relative;
+    flex: 0 0 auto;
+}
+.workspace-more-trigger {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    font: inherit;
+    cursor: pointer;
+}
+.workspace-more-trigger > span {
+    font: inherit;
+}
+.workspace-more-chevron-open {
+    transform: rotate(180deg);
+}
+.workspace-more-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1060;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 170px;
+    padding: 8px;
+    border: 1px solid rgba(218, 226, 235, .9);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .98);
+    box-shadow: 0 8px 28px rgba(20, 35, 55, .2);
+    backdrop-filter: blur(14px);
+}
+.workspace-more-dropdown.is-open {
+    display: flex;
+    animation: workspace-dropdown-in .18s ease both;
+}
+.workspace-more-dropdown .workspace-bottom-link {
+    justify-content: flex-start;
+    width: 100%;
+    color: #647184;
+    font-size: 12px;
+}
+.workspace-more-dropdown .workspace-bottom-link:hover,
+.workspace-more-dropdown .workspace-bottom-link.is-active {
+    color: #176b45;
+    background: #eaf5ee;
+}
+.workspace-compact-extra-links {
+    display: none;
+}
+@media (max-width: 900px) {
+    .workspace-more-wrapper {
+        display: none;
+    }
+    .workspace-compact-extra-links {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+/* Active navbar menu item */
+.workspace-bottom-link.is-active {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.20) !important;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 2px 10px rgba(255, 255, 255, 0.08);
+}
+
+.workspace-bottom-link.is-active svg {
+    color: #ffffff;
+    stroke-width: 2.5;
+}
+/* 3D liquid droplet interaction for navbar items */
+.workspace-bottom-link {
+    position: relative;
+    overflow: hidden;
+    transform: translateZ(0);
+    transition:
+        transform 260ms cubic-bezier(.2, .8, .2, 1),
+        background 260ms ease,
+        box-shadow 260ms ease,
+        color 200ms ease;
+}
+
+.workspace-bottom-link:active {
+    transform: perspective(500px) scale(0.93) translateY(2px);
+    box-shadow:
+        inset 0 3px 8px rgba(0, 0, 0, 0.22),
+        0 1px 3px rgba(255, 255, 255, 0.12);
+}
+
+.workspace-bottom-link.is-active {
+    color: #fff !important;
+    font-weight: 700;
+    background:
+        radial-gradient(
+            circle at 35% 20%,
+            rgba(255, 255, 255, 0.38),
+            rgba(255, 255, 255, 0.14) 48%,
+            rgba(255, 255, 255, 0.09) 100%
+        ) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.3),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.12),
+        0 4px 12px rgba(0, 0, 0, 0.16);
+    transform: translateY(-1px);
+}
+
+.workspace-bottom-link.is-active svg {
+    stroke-width: 2.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-bottom-link {
+        transition: none;
+    }
+
+    .workspace-bottom-link:active,
+    .workspace-bottom-link.is-active {
+        transform: none;
+    }
+}
+
+/* Shared liquid indicator: flows between active navbar destinations */
+.workspace-bottom-nav {
+    position: relative;
+}
+
+.workspace-liquid-indicator {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 12px;
+    opacity: 0;
+    background:
+        radial-gradient(
+            ellipse at 30% 15%,
+            rgba(255, 255, 255, 0.42),
+            rgba(255, 255, 255, 0.20) 42%,
+            rgba(255, 255, 255, 0.11) 100%
+        );
+    box-shadow:
+        inset 0 1px 3px rgba(255, 255, 255, 0.38),
+        inset 0 -3px 7px rgba(0, 0, 0, 0.12),
+        0 4px 14px rgba(0, 0, 0, 0.16);
+    backdrop-filter: blur(8px);
+    transition:
+        left 650ms cubic-bezier(.22, 1, .36, 1),
+        top 650ms cubic-bezier(.22, 1, .36, 1),
+        width 650ms cubic-bezier(.22, 1, .36, 1),
+        height 450ms cubic-bezier(.22, 1, .36, 1),
+        opacity 180ms ease;
+    will-change: left, width;
+}
+
+.workspace-liquid-indicator::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: inherit;
+    background: radial-gradient(
+        ellipse at 25% 0%,
+        rgba(255, 255, 255, 0.30),
+        transparent 68%
+    );
+    filter: blur(2px);
+}
+
+.workspace-bottom-nav > .workspace-bottom-link {
+    position: relative;
+    z-index: 1;
+}
+
+.workspace-bottom-nav > .workspace-bottom-link.is-active {
+    color: #ffffff !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transform: none;
+    font-weight: 700;
+}
+
+.workspace-bottom-nav > .workspace-bottom-link.is-active svg {
+    color: #ffffff;
+    stroke-width: 2.5;
+}
+
+@media (max-width: 900px) {
+    .workspace-liquid-indicator {
+        border-radius: 11px;
+        transition:
+            left 520ms cubic-bezier(.22, 1, .36, 1),
+            top 520ms cubic-bezier(.22, 1, .36, 1),
+            width 520ms cubic-bezier(.22, 1, .36, 1),
+            height 400ms ease,
+            opacity 180ms ease;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-liquid-indicator {
+        transition: none;
+    }
+}
+/* Active menu: highlight the item itself, never cover its text */
+.workspace-liquid-indicator {
+    display: none !important;
+}
+
+.workspace-bottom-nav > .workspace-bottom-link.is-active,
+.workspace-bottom-nav .workspace-more-dropdown .workspace-bottom-link.is-active,
+.workspace-compact-extra-links .workspace-bottom-link.is-active {
+    position: relative;
+    z-index: 2;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.20) !important;
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    border-radius: 9px;
+    font-weight: 700;
+    box-shadow:
+        inset 0 1px 3px rgba(255, 255, 255, 0.22),
+        0 2px 8px rgba(0, 0, 0, 0.14) !important;
+    transform: none;
+}
+
+.workspace-bottom-nav > .workspace-bottom-link.is-active svg {
+    color: #ffffff !important;
+    stroke-width: 2.5;
+}
+/* Keep the liquid indicator visible behind menu content */
+.workspace-liquid-indicator {
+    display: block !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Keep menu labels and icons above the liquid indicator */
+.workspace-bottom-nav > .workspace-bottom-link,
+.workspace-bottom-nav > .workspace-more-wrapper,
+.workspace-bottom-nav > .workspace-compact-extra-links {
+    position: relative;
+    z-index: 1;
+}
+
+/* Selected item: transparent so the shared liquid background shows through */
+.workspace-bottom-nav > .workspace-bottom-link.is-active {
+    color: #ffffff !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    font-weight: 700;
+}
+
+.workspace-bottom-nav > .workspace-bottom-link.is-active svg {
+    color: #ffffff !important;
+    stroke-width: 2.5;
+}
+/* Prevent desktop liquid indicator from covering compact dropdown options */
+@media (max-width: 900px) {
+    .workspace-bottom-nav .workspace-liquid-indicator {
+        display: none !important;
+    }
+
+    .workspace-bottom-nav .workspace-bottom-link {
+        position: relative;
+        z-index: 2;
+        color: #647184;
+        background: transparent;
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .workspace-bottom-nav .workspace-bottom-link.is-active {
+        color: #176b45 !important;
+        background: rgba(255, 255, 255, 0.75) !important;
+        font-weight: 700;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .workspace-bottom-nav .workspace-bottom-link span,
+    .workspace-bottom-nav .workspace-bottom-link svg {
+        position: relative;
+        z-index: 3;
+        opacity: 1;
+        visibility: visible;
+    }
+}
+/* More dropdown: remove the white liquid cover from its options */
+.workspace-more-dropdown .workspace-bottom-link,
+.workspace-more-dropdown .workspace-bottom-link.is-active {
+    background: transparent !important;
+    background-image: none !important;
+    color: #647184 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    transform: none;
+    font-weight: 500;
+}
+
+.workspace-more-dropdown .workspace-bottom-link:hover {
+    background: rgba(23, 107, 69, 0.08) !important;
+    color: #176b45 !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active {
+    color: #176b45 !important;
+    font-weight: 700;
+}
+/* FINAL FIX: More dropdown options must never get the liquid cover */
+.workspace-more-dropdown,
+.workspace-more-dropdown .workspace-bottom-link,
+.workspace-more-dropdown .workspace-bottom-link.is-active,
+.workspace-more-dropdown .workspace-bottom-link:hover {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link,
+.workspace-more-dropdown .workspace-bottom-link.is-active {
+    color: #647184 !important;
+    border: 0 !important;
+    font-weight: 500 !important;
+    transform: none !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link:hover {
+    color: #176b45 !important;
+    background: rgba(23, 107, 69, 0.08) !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active {
+    color: #176b45 !important;
+    font-weight: 700 !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link span,
+.workspace-more-dropdown .workspace-bottom-link svg {
+    position: relative;
+    z-index: 5;
+    color: inherit !important;
+}
+/* Dropdown links: smooth, visible active animation */
+.workspace-more-dropdown .workspace-bottom-link,
+.workspace-compact-extra-links .workspace-bottom-link {
+    position: relative;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    transition:
+        background 280ms ease,
+        color 280ms ease,
+        border-color 280ms ease,
+        box-shadow 280ms ease,
+        transform 280ms ease;
+}
+
+/* Hover animation */
+.workspace-more-dropdown .workspace-bottom-link:hover,
+.workspace-compact-extra-links .workspace-bottom-link:hover {
+    background: rgba(23, 107, 69, 0.10) !important;
+    color: #176b45 !important;
+    transform: translateY(-1px);
+}
+
+/* Selected option: visible highlight, never transparent */
+.workspace-more-dropdown .workspace-bottom-link.is-active,
+.workspace-compact-extra-links .workspace-bottom-link.is-active {
+    color: #176b45 !important;
+    background: rgba(23, 107, 69, 0.14) !important;
+    background-image: none !important;
+    border: 1px solid rgba(23, 107, 69, 0.20) !important;
+    border-radius: 9px;
+    font-weight: 700 !important;
+    box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.55),
+        0 2px 8px rgba(23, 107, 69, 0.10) !important;
+    transform: translateY(-1px);
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active svg,
+.workspace-compact-extra-links .workspace-bottom-link.is-active svg {
+    color: #176b45 !important;
+    stroke-width: 2.5;
+}
+/* Animate the complete dropdown item: icon and label together */
+.workspace-more-dropdown .workspace-bottom-link,
+.workspace-compact-extra-links .workspace-bottom-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 280ms cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link span,
+.workspace-compact-extra-links .workspace-bottom-link span,
+.workspace-more-dropdown .workspace-bottom-link svg,
+.workspace-compact-extra-links .workspace-bottom-link svg {
+    transition:
+        color 280ms ease,
+        transform 280ms cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+/* Hover: animate both icon and text */
+.workspace-more-dropdown .workspace-bottom-link:hover span,
+.workspace-compact-extra-links .workspace-bottom-link:hover span {
+    transform: translateX(2px);
+}
+
+.workspace-more-dropdown .workspace-bottom-link:hover svg,
+.workspace-compact-extra-links .workspace-bottom-link:hover svg {
+    transform: scale(1.08);
+}
+
+/* Active: keep icon and text clearly visible */
+.workspace-more-dropdown .workspace-bottom-link.is-active,
+.workspace-compact-extra-links .workspace-bottom-link.is-active {
+    color: #176b45 !important;
+    background: rgba(23, 107, 69, 0.14) !important;
+    font-weight: 700 !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active span,
+.workspace-compact-extra-links .workspace-bottom-link.is-active span {
+    color: #176b45 !important;
+    transform: translateX(2px);
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active svg,
+.workspace-compact-extra-links .workspace-bottom-link.is-active svg {
+    color: #176b45 !important;
+    transform: scale(1.08);
+}
+
+/* Compact workspace dropdown: keep it below the navbar */
+@media (max-width: 900px) {
+    .workspace-bottom-nav {
+        position: fixed !important;
+        top: 82px !important;
+        right: 16px !important;
+        left: auto !important;
+        bottom: auto !important;
+        z-index: 1050 !important;
+    }
+}
+
+/* Slightly narrower compact workspace dropdown */
+@media (max-width: 900px) {
+    .workspace-bottom-nav {
+        width: min(320px, calc(100vw - 32px)) !important;
+    }
+}
+
+/* Further reduce compact workspace dropdown width */
+@media (max-width: 900px) {
+    .workspace-bottom-nav {
+        width: min(280px, calc(100vw - 32px)) !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .workspace-bottom-nav {
+        width: min(250px, calc(100vw - 32px)) !important;
+    }
+}
+/* Unified liquid-style interaction for dropdown navigation */
+.workspace-more-dropdown .workspace-bottom-link,
+.workspace-compact-extra-links .workspace-bottom-link {
+    position: relative;
+    overflow: hidden;
+    transform-origin: center;
+    transition:
+        transform 650ms cubic-bezier(.22, 1, .36, 1),
+        background-color 450ms cubic-bezier(.22, 1, .36, 1),
+        color 350ms ease,
+        border-color 450ms ease,
+        box-shadow 450ms ease;
+}
+
+/* Smooth press feedback */
+.workspace-more-dropdown .workspace-bottom-link:active,
+.workspace-compact-extra-links .workspace-bottom-link:active {
+    transform: scale(.94);
+}
+
+/* Hover: liquid-like lift */
+.workspace-more-dropdown .workspace-bottom-link:hover,
+.workspace-compact-extra-links .workspace-bottom-link:hover {
+    transform: translateY(-2px) scale(1.015);
+    background-color: rgba(23, 107, 69, .10) !important;
+    color: #176b45 !important;
+}
+
+/* Animate icon and label together */
+.workspace-more-dropdown .workspace-bottom-link svg,
+.workspace-compact-extra-links .workspace-bottom-link svg,
+.workspace-more-dropdown .workspace-bottom-link span,
+.workspace-compact-extra-links .workspace-bottom-link span {
+    transition: transform 450ms cubic-bezier(.22, 1, .36, 1),
+                color 350ms ease;
+}
+
+.workspace-more-dropdown .workspace-bottom-link:hover svg,
+.workspace-compact-extra-links .workspace-bottom-link:hover svg {
+    transform: scale(1.12);
+}
+
+.workspace-more-dropdown .workspace-bottom-link:hover span,
+.workspace-compact-extra-links .workspace-bottom-link:hover span {
+    transform: translateX(3px);
+}
+
+/* Persistent selected route */
+.workspace-more-dropdown .workspace-bottom-link.is-active,
+.workspace-compact-extra-links .workspace-bottom-link.is-active {
+    color: #176b45 !important;
+    background: rgba(23, 107, 69, .14) !important;
+    border: 1px solid rgba(23, 107, 69, .24) !important;
+    border-radius: 9px;
+    font-weight: 700 !important;
+    box-shadow: 0 3px 12px rgba(23, 107, 69, .10);
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active svg,
+.workspace-compact-extra-links .workspace-bottom-link.is-active svg {
+    color: #176b45 !important;
+    transform: scale(1.08);
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active span,
+.workspace-compact-extra-links .workspace-bottom-link.is-active span {
+    transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-more-dropdown .workspace-bottom-link,
+    .workspace-compact-extra-links .workspace-bottom-link,
+    .workspace-more-dropdown .workspace-bottom-link svg,
+    .workspace-compact-extra-links .workspace-bottom-link svg,
+    .workspace-more-dropdown .workspace-bottom-link span,
+    .workspace-compact-extra-links .workspace-bottom-link span {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+/* Preserve dropdown icon visibility during active and hover animations */
+.workspace-more-dropdown .workspace-bottom-link svg,
+.workspace-compact-extra-links .workspace-bottom-link svg {
+    display: inline-block !important;
+    position: relative !important;
+    z-index: 6 !important;
+    flex-shrink: 0 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    stroke: currentColor !important;
+}
+
+.workspace-more-dropdown .workspace-bottom-link.is-active svg,
+.workspace-compact-extra-links .workspace-bottom-link.is-active svg {
+    color: #176b45 !important;
+    stroke: #176b45 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+/* Compact menu: keep icons visible at mobile and narrow window widths */
+@media (max-width: 900px) {
+    .workspace-bottom-nav .workspace-bottom-link {
+        display: flex !important;
+        align-items: center !important;
+        gap: 12px !important;
+    }
+
+    .workspace-bottom-nav .workspace-bottom-link svg {
+        display: block !important;
+        flex: 0 0 19px !important;
+        width: 19px !important;
+        height: 19px !important;
+        min-width: 19px !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        position: relative !important;
+        z-index: 5 !important;
+        stroke: currentColor !important;
+    }
+
+    .workspace-bottom-nav .workspace-bottom-link.is-active svg {
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+}
+
+/* Compact menu: preserve active icon visibility and contrast */
+.workspace-compact-extra-links .workspace-bottom-link.is-active > svg {
+    display: block !important;
+    flex: 0 0 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+    color: #176b45 !important;
+    stroke: #176b45 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    flex-shrink: 0 !important;
+}
+
+/* Mobile compact menu: active primary icon must match active label */
+@media (max-width: 900px) {
+    .workspace-bottom-nav > .workspace-bottom-link.is-active > svg {
+        color: #176b45 !important;
+        stroke: #176b45 !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        display: block !important;
     }
 }

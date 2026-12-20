@@ -1,17 +1,9 @@
-/* Shared Buddy workspace shell */
+﻿/* Shared Buddy workspace shell */
 .buddy-workspace-shell {
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
+    display: block;
     width: 100%;
     min-height: 100vh;
-}
-
-.buddy-workspace-rail {
-    position: relative;
-    z-index: 10;
-    min-width: 0;
-    background: #f0f4fa;
-    border-right: 1px solid #e1e7ef;
+    padding-bottom: 100px;
 }
 
 .buddy-workspace-content {
@@ -35,24 +27,8 @@
     padding-left: revert-layer;
 }
 
-/* Place the MENU inside its own rail */
-.buddy-workspace-rail .workspace-menu-toggle {
-    position: sticky !important;
-    top: 96px;
-    left: auto !important;
-    margin: 16px auto;
-    width: 56px;
-    height: 58px;
-}
-
 @media (max-width: 700px) {
     .buddy-workspace-shell {
-        grid-template-columns: 62px minmax(0, 1fr);
-    }
-
-    .buddy-workspace-rail .workspace-menu-toggle {
-        width: 50px;
-        height: 54px;
-        top: 88px;
+        padding-bottom: 0;
     }
 }

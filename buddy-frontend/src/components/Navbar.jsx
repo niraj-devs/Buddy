@@ -1,3 +1,4 @@
+import { apiFetch } from '../services/api'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -9,8 +10,10 @@ import {
     Moon,
     Palette,
     CircleUserRound,
+    Menu as MenuIcon,
 } from 'lucide-react'
 import './Navbar.css'
+import WorkspaceMenu from './WorkspaceMenu'
 
 function Navbar() {
     const location = useLocation()
@@ -20,23 +23,58 @@ function Navbar() {
     const isAuthPage =
         location.pathname === '/login' ||
         location.pathname === '/register'
-
-    const isDashboard = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities'].includes(location.pathname)
-    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities', '/settings', '/settings/preferences'].includes(location.pathname)
+    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities', '/projects', '/settings', '/settings/preferences'].includes(location.pathname)
 
     const getStoredValue = (key) =>
         localStorage.getItem(key) || sessionStorage.getItem(key)
-
-    const [visible, setVisible] = useState(!isAuthPage)
     const [profileOpen, setProfileOpen] = useState(false)
     const [appearanceOpen, setAppearanceOpen] = useState(false)
+    const [menuOpen, setMenuOpen] = useState(false)
+    const [navbarHidden, setNavbarHidden] = useState(false)
 
-    const [theme, setTheme] = useState(
+    useEffect(() => {
+        let lastScrollY = window.scrollY
+
+        const handleScroll = () => {
+            if (window.innerWidth <= 680) {
+                setNavbarHidden(false)
+                lastScrollY = window.scrollY
+                return
+            }
+
+            const currentScrollY = window.scrollY
+
+            if (currentScrollY <= 10) {
+                setNavbarHidden(false)
+            } else if (currentScrollY > lastScrollY + 6) {
+                setNavbarHidden(true)
+            } else if (currentScrollY < lastScrollY - 6) {
+                setNavbarHidden(false)
+            }
+
+            lastScrollY = currentScrollY
+        }
+
+        const handleResize = () => {
+            if (window.innerWidth <= 680) {
+                setNavbarHidden(false)
+            }
+        }
+
+        window.addEventListener('scroll', handleScroll, { passive: true })
+        window.addEventListener('resize', handleResize)
+
+        return () => {
+            window.removeEventListener('scroll', handleScroll)
+            window.removeEventListener('resize', handleResize)
+        }
+    }, [])
+const [theme, setTheme] = useState(
     localStorage.getItem('buddyTheme') || 'light'
     )
 
     useEffect(() => {
-    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities', '/settings', '/settings/preferences'].includes(location.pathname)
+    const isAppPage = ['/dashboard', '/revisions', '/academics', '/skills', '/roadmaps', '/explore', '/opportunities', '/projects', '/settings', '/settings/preferences'].includes(location.pathname)
 
 
     if (isAppPage) {
@@ -58,39 +96,11 @@ const [firstName, setFirstName] = useState(
     const [isLoggedIn, setIsLoggedIn] = useState(
         Boolean(getStoredValue('buddyAccessToken'))
     )
-
-    // Show the Navbar on the dashboard and reset the profile menu on navigation.
+    // Reset the profile menu whenever the route changes.
     useEffect(() => {
-        setVisible(!isAuthPage)
         setProfileOpen(false)
-    }, [location.pathname, isAuthPage])
-
-    // Preserve the existing public-page Navbar behavior.
-    // Keep the dashboard Navbar visible at all times.
-    useEffect(() => {
-        const handleScroll = () => {
-            if (isAuthPage || isDashboard) return
-
-            if (window.scrollY < 10) {
-                setVisible(true)
-            } else {
-                setVisible(false)
-            }
-        }
-
-        const handleMouseMove = (event) => {
-            if (!isAuthPage) return
-            setVisible(event.clientY <= 20)
-        }
-
-        window.addEventListener('scroll', handleScroll, { passive: true })
-        window.addEventListener('mousemove', handleMouseMove)
-
-        return () => {
-            window.removeEventListener('scroll', handleScroll)
-            window.removeEventListener('mousemove', handleMouseMove)
-        }
-    }, [isAuthPage, isDashboard])
+        setMenuOpen(false)
+    }, [location.pathname])
 
     // Close the profile menu when clicking outside or pressing Escape.
     useEffect(() => {
@@ -106,6 +116,7 @@ const [firstName, setFirstName] = useState(
         const handleEscape = (event) => {
             if (event.key === 'Escape') {
                 setProfileOpen(false)
+                setMenuOpen(false)
             }
         }
 
@@ -118,6 +129,31 @@ const [firstName, setFirstName] = useState(
         }
     }, [])
 
+    // Synchronize the workspace bottom menu and Account dropdown.
+    useEffect(() => {
+        const handleWorkspaceMenu = (event) => {
+            setMenuOpen(Boolean(event.detail?.open))
+        }
+
+        const handleWorkspaceMenuClosed = () => {
+            setMenuOpen(false)
+        }
+
+        const handleOpenAccount = () => {
+            setMenuOpen(false)
+            setProfileOpen(true)
+        }
+
+        window.addEventListener('buddy-workspace-menu', handleWorkspaceMenu)
+        window.addEventListener('buddy-workspace-menu-closed', handleWorkspaceMenuClosed)
+        window.addEventListener('buddy-open-account', handleOpenAccount)
+
+        return () => {
+            window.removeEventListener('buddy-workspace-menu', handleWorkspaceMenu)
+            window.removeEventListener('buddy-workspace-menu-closed', handleWorkspaceMenuClosed)
+            window.removeEventListener('buddy-open-account', handleOpenAccount)
+        }
+    }, [])
     // Sync authentication state after login or logout.
     useEffect(() => {
         const syncAuthState = () => {
@@ -136,18 +172,11 @@ const [firstName, setFirstName] = useState(
 
     const handleLogout = async () => {
         const refreshToken = getStoredValue('buddyRefreshToken')
-        const accessToken = getStoredValue('buddyAccessToken')
 
         try {
             if (refreshToken) {
-                await fetch('/api/auth/logout', {
+                await apiFetch('/auth/logout', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(accessToken
-                            ? { Authorization: `Bearer ${accessToken}` }
-                            : {}),
-                    },
                     body: JSON.stringify({ refreshToken }),
                 })
             }
@@ -178,14 +207,7 @@ const [firstName, setFirstName] = useState(
     }
 
     return (
-        <header
-            className={`${
-                visible || isDashboard
-                    ? 'navbar-visible'
-                    : 'navbar-hidden'
-            } ${isDashboard ? 'dashboard-navbar' : ''}`}
-            aria-hidden={isAuthPage && !visible}
-        >
+        <header className={navbarHidden ? "navbar-hidden" : "navbar-visible"}>
             <div className="navbar-container">
                 <Link to="/" className="brand" aria-label="Buddy home">
                     <img
@@ -195,10 +217,14 @@ const [firstName, setFirstName] = useState(
                     />
                 </Link>
 
-                <nav className="nav-links">
-                    <Link to="/#how-it-works">How It Works</Link>
-                    <Link to="/#features">Features</Link>
-                </nav>
+                {!isLoggedIn && (
+                    <nav className="nav-links">
+                        <Link to="/#how-it-works">How It Works</Link>
+                        <Link to="/#features">Features</Link>
+                    </nav>
+                )}
+
+                    {isLoggedIn && isAppPage && <WorkspaceMenu />}
 
                 <div className="nav-actions">
                     {isLoggedIn && !isAppPage && (
@@ -209,26 +235,41 @@ const [firstName, setFirstName] = useState(
                     )}
                     {isLoggedIn ? (
                         <div className="profile-wrapper" ref={profileRef}>
-                            <button
-                                type="button"
-                                className="profile-trigger"
-                                onClick={() => setProfileOpen((open) => !open)}
-                                aria-expanded={profileOpen}
-                                aria-haspopup="menu"
-                            >
-                                <span className="profile-avatar">
-                                    <UserRound size={18} />
-                                </span>
+<button
+                                    type="button"
+                                    className="profile-trigger"
+                                    onClick={() => setProfileOpen((open) => !open)}
+                                    aria-expanded={profileOpen}
+                                    aria-haspopup="menu"
+                                >
+                                    <span className="profile-avatar">
+                                        <UserRound size={18} />
+                                    </span>
+                                    <span className="profile-name">
+                                        {firstName || 'My Profile'}
+                                    </span>
+                                    <ChevronDown
+                                        size={16}
+                                        className={profileOpen ? 'chevron-open' : ''}
+                                    />
+                                </button>
 
-                                <span className="profile-name">
-                                    {firstName || 'My Profile'}
-                                </span>
-
-                                <ChevronDown
-                                    size={16}
-                                    className={profileOpen ? 'chevron-open' : ''}
-                                />
-                            </button>
+                            {isAppPage && (
+                               <button
+                                   type="button"
+                                   className="workspace-navbar-menu-trigger"
+                                   aria-expanded={menuOpen}
+                                   aria-label={menuOpen ? 'Close workspace menu' : 'Open workspace menu'}
+                                   onClick={() => window.dispatchEvent(
+                                       new CustomEvent('buddy-workspace-menu', {
+                                           detail: { open: !menuOpen }
+                                       })
+                                   )}
+                               >
+                                   <MenuIcon size={19} />
+                                   <span>Menu</span>
+                               </button>
+                           )}
 
                             {profileOpen && (
                                 <div className="profile-dropdown" role="menu">
@@ -335,13 +376,18 @@ const [firstName, setFirstName] = useState(
                             )}
                         </div>
                     ) : (
-                        <Link to="/login" className="login-btn">
-                            <UserRound
-                                className="login-icon"
-                                fill="black"
-                            />
-                            <span>Login</span>
-                        </Link>
+                        <>
+                            <Link to="/login" className="login-btn">
+                                <UserRound
+                                    className="login-icon"
+                                    fill="black"
+                                />
+                                <span>Login</span>
+                            </Link>
+                            <Link to="/register" className="get-started-btn">
+                                Get Started
+                            </Link>
+                        </>
                     )}
                 </div>
             </div>
