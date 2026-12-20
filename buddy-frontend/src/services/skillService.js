@@ -1,15 +1,13 @@
+import { apiFetch } from './api'
+
 const API_URL = '/api/development/skills/me'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
 
 export async function getMySkills(signal) {
-    const response = await fetch(API_URL, {
+    const response = await apiFetch(API_URL, {
         method: 'GET',
         headers: {
-            Authorization: `Bearer ${getAccessToken()}`,
-        },
+                    },
         signal,
     })
 
@@ -21,13 +19,12 @@ export async function getMySkills(signal) {
 }
 
 export async function updateSkillProgress(skillId, progressPercentage) {
-    const response = await fetch(
+    const response = await apiFetch(
         `/api/development/skills/${skillId}/progress`,
         {
             method: 'PUT',
             headers: {
-                Authorization: `Bearer ${getAccessToken()}`,
-                'Content-Type': 'application/json',
+                                'Content-Type': 'application/json',
             },
             body: JSON.stringify({ progressPercentage }),
         }
@@ -42,13 +39,12 @@ export async function updateSkillProgress(skillId, progressPercentage) {
 }
 
 export async function getSkillUnlockStatus(skillId, signal) {
-    const response = await fetch(
+    const response = await apiFetch(
         `/api/development/skills/${skillId}/unlock-status`,
         {
             method: 'GET',
             headers: {
-                Authorization: `Bearer ${getAccessToken()}`,
-            },
+                            },
             signal,
         }
     )

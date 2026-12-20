@@ -1,21 +1,14 @@
+import { apiFetch } from './api'
+
 const BASE_URL = '/api/development'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
 
 async function apiRequest(url, options = {}) {
-    const token = getAccessToken()
 
-    if (!token) {
-        throw new Error('Your session has expired. Please log in again.')
-    }
-
-    const response = await fetch(url, {
+    const response = await apiFetch(url, {
         ...options,
         headers: {
-            Authorization: `Bearer ${token}`,
-            ...(options.headers || {}),
+                        ...(options.headers || {}),
         },
     })
 
