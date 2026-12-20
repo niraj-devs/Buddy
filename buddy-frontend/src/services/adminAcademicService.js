@@ -1,22 +1,19 @@
+import { apiFetch } from './api'
+
 const BASE_URL = '/api/admin/academic'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
 
 async function adminRequest(path, options = {}) {
-    const token = getAccessToken()
 
     const headers = {
-        Authorization: `Bearer ${token}`,
-        ...options.headers,
+                ...options.headers,
     }
 
     if (options.body) {
         headers['Content-Type'] = 'application/json'
     }
 
-    const response = await fetch(`${BASE_URL}${path}`, {
+    const response = await apiFetch(`${BASE_URL}${path}`, {
         ...options,
         headers,
     })
@@ -132,16 +129,13 @@ export const getAdminQuestionBankFiles = () =>
     get('/question-bank-files')
 
 export const uploadAdminQuestionBankFile = async (file, sectionId) => {
-    const token = getAccessToken()
     const formData = new FormData()
     formData.append('file', file)
     formData.append('sectionId', sectionId)
 
-    const response = await fetch(`${BASE_URL}/question-bank-files`, {
+    const response = await apiFetch(`${BASE_URL}/question-bank-files`, {
         method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${token}`,
-        },
+
         body: formData,
     })
 

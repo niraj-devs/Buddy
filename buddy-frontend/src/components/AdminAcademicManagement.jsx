@@ -383,10 +383,12 @@ function AdminAcademicManagement() {
         setError('')
         setNotice('')
 
-        try {
-            const sectionIds = questionBankTargetSectionIds.map(Number)
+        let uploadedFile = null
+        let successfulAllocations = 0
+        const sectionIds = questionBankTargetSectionIds.map(Number)
 
-            const uploadedFile = await uploadAdminQuestionBankFile(
+        try {
+            uploadedFile = await uploadAdminQuestionBankFile(
                 selectedQuestionBankFile,
                 sectionIds[0]
             )
@@ -395,17 +397,27 @@ function AdminAcademicManagement() {
                 throw new Error('Upload succeeded, but the server did not return the file ID.')
             }
 
+            successfulAllocations = 1
+
             for (const sectionId of sectionIds.slice(1)) {
                 await allocateAdminQuestionBankFile(uploadedFile.id, sectionId)
+                successfulAllocations++
             }
 
             setSelectedQuestionBankFile(null)
             event.target.reset()
             await loadQuestionBankFiles()
-            setNotice('File uploaded and allocated to the selected sections.')
+            setNotice(`File uploaded and allocated to all ${successfulAllocations} selected sections.`)
         } catch (e) {
             await loadQuestionBankFiles()
-            setError(e.message)
+
+            if (uploadedFile?.id) {
+                setError(
+                    `File uploaded successfully, but allocation stopped after ${successfulAllocations} of ${sectionIds.length} sections. ${e.message} The file remains available in the question bank; you can allocate it to the remaining sections.`
+                )
+            } else {
+                setError(e.message || 'Question bank upload failed.')
+            }
         } finally {
             setQuestionBankFileSaving(false)
         }

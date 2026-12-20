@@ -1,6 +1,7 @@
 import './AcademicManagement.css'
 import { useEffect, useState } from 'react'
 import { getColleges, getBranches, getSemesters, getSubjects, getUnits, getTopics, getMyTopicProgress, getUnlockedTopics, startTopic, updateTopicProgress, completeTopic, getStudentQuestionBankFiles, getStudentQuestionBankFileContent } from '../services/academicService'
+import { apiFetch } from '../services/api'
 
 function AcademicManagement() {
     const [colleges, setColleges] = useState([])
@@ -36,21 +37,9 @@ function AcademicManagement() {
 
         async function initializeAcademicContext() {
             try {
-                const token =
-                    localStorage.getItem('buddyAccessToken') ||
-                    sessionStorage.getItem('buddyAccessToken')
-
-                if (!token) {
-                    throw new Error('Please log in to access Academic Management.')
-                }
-
                 const [collegeData, profileResponse] = await Promise.all([
                     getColleges(),
-                    fetch('/api/students/me', {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }),
+                    apiFetch('/students/me'),
                 ])
 
                 if (cancelled) return
@@ -172,7 +161,7 @@ function AcademicManagement() {
             link.click()
             link.remove()
 
-            URL.revokeObjectURL(url)
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000)
         } catch (err) {
             setQuestionBankError(err.message || 'Unable to download this file.')
         }
@@ -372,6 +361,19 @@ function AcademicManagement() {
                 ...prev,
                 [topicId]: String(result.progressPercentage)
             }))
+
+            if (result.status === 'COMPLETED') {
+                try {
+                    const unlocks = await getUnlockedTopics()
+                    setTopicUnlocks(
+                        Object.fromEntries(
+                            unlocks.map(item => [item.topicId, item])
+                        )
+                    )
+                } catch (refreshError) {
+                    setError('Progress saved, but unlock status could not be refreshed: ' + refreshError.message)
+                }
+            }
         } catch (err) {
             setError(err.message)
         } finally {

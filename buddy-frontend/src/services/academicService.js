@@ -1,17 +1,12 @@
+import { apiFetch } from './api'
+
 const API_URL = '/api/progress/me/summary'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
 
 export async function getAcademicProgressSummary(signal) {
-    const token = getAccessToken()
 
-    const response = await fetch(API_URL, {
+    const response = await apiFetch(API_URL, {
         method: 'GET',
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
         signal,
     })
 
@@ -23,14 +18,12 @@ export async function getAcademicProgressSummary(signal) {
 }
 
 async function academicRequest(path, options = {}) {
-    const token = getAccessToken()
 
-    const response = await fetch(path, {
+    const response = await apiFetch(path, {
         ...options,
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            ...options.headers,
+                        ...options.headers,
         },
     })
 
@@ -40,6 +33,9 @@ async function academicRequest(path, options = {}) {
 
     return response.json()
 }
+
+export const getCareerPaths = () =>
+    academicRequest('/api/development/career-paths')
 
 export const getColleges = () =>
     academicRequest('/api/academic/colleges')
@@ -86,15 +82,11 @@ export const getStudentQuestionBankFiles = () =>
     academicRequest('/api/academic/question-bank-files')
 
 export const getStudentQuestionBankFileContent = async (fileId) => {
-    const token = getAccessToken()
 
-    const response = await fetch(
+    const response = await apiFetch(
         `/api/academic/question-bank-files/${fileId}/content`,
         {
             method: 'GET',
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
         }
     )
 
