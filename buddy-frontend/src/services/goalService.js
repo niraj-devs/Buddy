@@ -1,21 +1,14 @@
-﻿const API_URL = '/api/goals'
+import { apiFetch } from './api'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
+const API_URL = '/api/goals'
+
 
 async function goalRequest(path = '', options = {}) {
-    const token = getAccessToken()
 
-    if (!token) {
-        throw new Error('Session expired. Please log in again.')
-    }
-
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await apiFetch(`${API_URL}${path}`, {
         ...options,
         headers: {
-            Authorization: `Bearer ${token}`,
-            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
             ...options.headers,
         },
     })

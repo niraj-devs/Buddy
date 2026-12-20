@@ -1,19 +1,12 @@
-﻿const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
+import { apiFetch } from './api'
+
 
 async function milestoneRequest(path, options = {}) {
-    const token = getAccessToken()
 
-    if (!token) {
-        throw new Error('Session expired. Please log in again.')
-    }
-
-    const response = await fetch(path, {
+    const response = await apiFetch(path, {
         ...options,
         headers: {
-            Authorization: `Bearer ${token}`,
-            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
             ...options.headers,
         },
     })
