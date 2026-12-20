@@ -1,27 +1,20 @@
-const API_URL = '/api/dashboard/me'
+import { apiFetch, handleApiResponse } from './api'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
+const DASHBOARD_API = '/dashboard/me'
 
 export async function getMyDashboardSummary(signal) {
-    const token = getAccessToken()
+    try {
+        const response = await apiFetch(DASHBOARD_API, {
+            method: 'GET',
+            signal,
+        })
 
-    if (!token) {
-        throw new Error('Authentication token is unavailable.')
+        return await handleApiResponse(response)
+    } catch (error) {
+        if (error.name === 'AbortError' || error.message.includes('Session expired')) {
+            throw error
+        }
+
+        throw new Error(`Failed to load dashboard summary: ${error.message}`)
     }
-
-    const response = await fetch(API_URL, {
-        method: 'GET',
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-        signal,
-    })
-
-    if (!response.ok) {
-        throw new Error(`Failed to load dashboard summary: ${response.status}`)
-    }
-
-    return response.json()
 }

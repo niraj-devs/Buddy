@@ -1,22 +1,12 @@
+import { apiFetch } from '../services/api'
 import { MagicalShiningBook } from './MagicalShiningBook'
-const links = [
-    { to: '/dashboard', label: 'Dashboard', icon: '\u2302', end: true },
-    { to: '/academics', label: 'Academics', icon: '\u25A4' },
-    { to: '/roadmaps', label: 'Career Roadmaps', icon: '\u25C7' },
-    { to: '/revisions', label: 'Revisions', icon: '\u21BB', end: true },
-    { to: '/explore', label: 'Explore', icon: '\u2315' },
-    { to: '/settings/preferences', label: 'Settings', icon: '\u2699' },
-]
-import { NavLink, Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import { NavLink, Link } from 'react-router-dom'
 
-import { getMyTasks, createTask, updateTaskStatus, deleteTaskById } from '../services/taskService'
-
-
-import { getAcademicProgressSummary } from '../services/academicService'
 import { getMyDashboardSummary } from '../services/dashboardService'
-
 import { getMySkills } from '../services/skillService'
+import { getAcademicProgressSummary } from '../services/academicService'
+import { getMyTasks } from '../services/taskService'
 import DashboardGoalProgress from './DashboardGoalProgress'
 import './Dashboard.css'
 
@@ -37,15 +27,15 @@ const stats = [
         icon: 'S',
         target: 'roadmaps',
     },
-        {
-            label: 'Tasks Completed',
-            value: '0/3',
-            detail: 'Your current tasks',
-            progress: 0,
-            icon: 'T',
-            target: 'today-tasks',
-                },
-        ]
+    {
+        label: 'Tasks Completed',
+        value: '0/3',
+        detail: 'Your current tasks',
+        progress: 0,
+        icon: 'T',
+        target: 'today-tasks',
+    },
+]
 
 const shortcuts = [
     {
@@ -190,12 +180,7 @@ function Dashboard() {
 
     useEffect(() => {
         const controller = new AbortController()
-        const token = getStoredValue('buddyAccessToken')
-
-        if (!token) return () => controller.abort()
-
-        fetch('/api/students/me', {
-            headers: { Authorization: `Bearer ${token}` },
+        apiFetch('/students/me', {
             signal: controller.signal,
         })
             .then((response) => {
@@ -233,7 +218,7 @@ function Dashboard() {
 
 // Fetch tasks from Spring Boot
 useEffect(() => {
-    const controller = new AbortController()
+    const controller = new AbortController
 
     async function loadBackendTasks() {
         try {
@@ -324,10 +309,11 @@ const addTask = async (event) => {
             milestoneId: savedTask.milestoneId,
         }
 
-        setBackendTasks((currentTasks) => [
-            ...(currentTasks ?? []),
-            formattedTask,
-        ])
+        setBackendTasks((currentTasks) =>
+            currentTasks ?? []
+                ? [...currentTasks, formattedTask]
+                : [formattedTask]
+        )
 
         setNewTaskTitle('')
         setShowAddTask(false)
@@ -417,69 +403,69 @@ const dashboardStats = stats.map((stat) =>
 )
 
     // Fetch consolidated student dashboard metrics
-    useEffect(() => {
-        const controller = new AbortController()
+useEffect(() => {
+    const controller = new AbortController
 
-        getMyDashboardSummary(controller.signal)
-            .then((data) => {
-                if (!controller.signal.aborted) {
-                    setDashboardSummary(data)
-                }
-            })
-            .catch((error) => {
-                if (!controller.signal.aborted) {
-                    console.error('Dashboard summary fetch failed:', error)
-                }
-            })
+    getMyDashboardSummary(controller.signal)
+        .then((data) => {
+            if (!controller.signal.aborted) {
+                setDashboardSummary(data)
+            }
+        })
+        .catch((error) => {
+            if (!controller.signal.aborted) {
+                console.error('Dashboard summary fetch failed:', error)
+            }
+        })
 
-        return () => controller.abort()
-    }, [])
+    return () => controller.abort()
+}, [])
 
     // Fetch student skills from Spring Boot
-    useEffect(() => {
-        const controller = new AbortController()
+useEffect(() => {
+    const controller = new AbortController
 
-        async function loadStudentSkills() {
-            try {
-                const data = await getMySkills(controller.signal)
+    async function loadStudentSkills() {
+        try {
+            const data = await getMySkills(controller.signal)
 
-                if (!controller.signal.aborted) {
-                    setStudentSkills(data)
-                }
-            } catch (error) {
-                if (!controller.signal.aborted) {
-                    console.error('Failed to fetch student skills:', error)
-                }
+            if (!controller.signal.aborted) {
+                setStudentSkills(data)
+            }
+        } catch (error) {
+            if (!controller.signal.aborted) {
+                console.error('Failed to fetch student skills:', error)
             }
         }
+    }
 
-        loadStudentSkills()
+    loadStudentSkills()
 
-        return () => controller.abort()
-    }, [])
+    return () => controller.abort()
+}, [])
     // Fetch academic progress from Spring Boot
-    useEffect(() => {
-        const controller = new AbortController()
+useEffect(() => {
+    const controller = new AbortController
 
-        async function loadAcademicProgress() {
-            try {
-                const data = await getAcademicProgressSummary(controller.signal)
-                if (!controller.signal.aborted) {
-                    setAcademicProgress(data)
-                }
-            } catch (error) {
-                if (!controller.signal.aborted) {
-                    console.error('Academic progress fetch failed:', error)
-                }
+    async function loadAcademicProgress() {
+        try {
+            const data = await getAcademicProgressSummary(controller.signal)
+            if (!controller.signal.aborted) {
+                setAcademicProgress(data)
+            }
+        } catch (error) {
+            if (!controller.signal.aborted) {
+                console.error('Academic progress fetch failed:', error)
             }
         }
+    }
 
-        loadAcademicProgress()
+    loadAcademicProgress()
 
-        return () => controller.abort()
-    }, [])
+    return () => controller.abort()
+}, [])
     // Keep the greeting and displayed user information updated.
-    useEffect(() => {
+useEffect(() => {
         const updateGreeting = () => {
             setGreeting(getGreeting())
         }
@@ -503,7 +489,7 @@ const dashboardStats = stats.map((stat) =>
     }, [])
 
     // Make the blue profile wave follow the pointer.
-    useEffect(() => {
+useEffect(() => {
         const illustration = document.querySelector(
             '.dashboard-welcome-mark'
         )
@@ -625,7 +611,7 @@ const dashboardStats = stats.map((stat) =>
         <span>{initials}</span>
     )}
 </div>
-                    </div>
+</div>
                 </section>
 
                 {/* Interactive progress cards */}
@@ -639,8 +625,8 @@ const dashboardStats = stats.map((stat) =>
                             className="dashboard-stat-card"
                             key={stat.label}
                             onClick={() => {
-    if (stat.label === 'Skills Developed') {
-        window.location.assign('/roadmaps')
+                    if (stat.label === 'Skills Developed') {
+                        window.location.assign('/roadmaps')
     } else {
         scrollToSection(stat.target)
     }
@@ -648,7 +634,6 @@ const dashboardStats = stats.map((stat) =>
                             aria-label={`${stat.label}: ${stat.value}. View details`}
                         >
                             <div className="dashboard-stat-top">
-
 
                                 <span className="dashboard-stat-trend">
                                     VIEW DETAILS {'\u2192'}
@@ -690,7 +675,7 @@ const dashboardStats = stats.map((stat) =>
                             <h2>Planning Overview</h2>
                         </div>
                         <span className="dashboard-panel-count">
-                            GOALS · TASKS · REVISIONS
+                            GOALS {'\u00B7'} TASKS {'\u00B7'} REVISIONS
                         </span>
                     </div>
 
@@ -700,7 +685,7 @@ const dashboardStats = stats.map((stat) =>
                             <strong>
                                 {dashboardSummary
                                     ? `${dashboardSummary.goalsCompleted}/${dashboardSummary.goalsTracked}`
-                                    : '—'}
+                                    : '\u2014'}
                             </strong>
                             <span>
                                 {dashboardSummary
@@ -714,7 +699,7 @@ const dashboardStats = stats.map((stat) =>
                             <strong>
                                 {dashboardSummary
                                     ? `${dashboardSummary.tasksCompleted}/${dashboardSummary.tasksTracked}`
-                                    : '—'}
+                                    : '\u2014'}
                             </strong>
                             <span>
                                 {dashboardSummary
@@ -728,11 +713,11 @@ const dashboardStats = stats.map((stat) =>
                             <strong>
                                 {dashboardSummary
                                     ? dashboardSummary.revisionsCompleted
-                                    : '—'}
+                                    : '\u2014'}
                             </strong>
                             <span>
                                 {dashboardSummary
-                                    ? `${dashboardSummary.revisionsScheduled} scheduled · ${dashboardSummary.revisionsMissed} missed`
+                                    ? `${dashboardSummary.revisionsScheduled} scheduled \u00B7 ${dashboardSummary.revisionsMissed} missed`
                                     : 'Loading revisions...'}
                             </span>
                         </article>
@@ -829,8 +814,8 @@ const dashboardStats = stats.map((stat) =>
                                 const y = ((event.clientY - rect.top) / rect.height) * 100
 
 
-                                    event.currentTarget.style.setProperty('--pointer-x', `${x}%`)
-                                    event.currentTarget.style.setProperty('--pointer-y', `${y}%`)
+                                event.currentTarget.style.setProperty('--pointer-x', `${x}%`)
+                                event.currentTarget.style.setProperty('--pointer-y', `${y}%`)
                                 }}
 
 
@@ -867,7 +852,6 @@ const dashboardStats = stats.map((stat) =>
                                 </p>
                                 <h2>Today's priorities</h2>
                             </div>
-
 
                         </div>
 
@@ -965,20 +949,20 @@ const dashboardStats = stats.map((stat) =>
                                         {formatTaskDate(task.date)}
                                     </span>
                                     <button
-    type="button"
-    className="dashboard-task-delete"
-    aria-label={`Delete ${task.title}`}
-    title="Delete task"
-    onClick={(event) => {
-        event.stopPropagation()
-        deleteTask(task.id ?? task.title)
-    }}
-    onKeyDown={(event) => {
-        event.stopPropagation()
-    }}
+                                type="button"
+                                className="dashboard-task-delete"
+                                aria-label={`Delete ${task.title}`}
+                                title="Delete task"
+                                onClick={(event) => {
+                                    event.stopPropagation()
+                                    deleteTask(task.id ?? task.title)
+                                }}
+                                onKeyDown={(event) => {
+                                    event.stopPropagation()
+                                }}
 >
-    {'\u00D7'}
-</button>
+                                    {'\u00D7'}
+                                </button>
                                 </article>
                             )))}
                         </div>
@@ -986,7 +970,7 @@ const dashboardStats = stats.map((stat) =>
                 </section>
 
                 <footer className="dashboard-footer">
-                    <span>{'\u2302'}</span>
+                    <span>{'\u2726'}</span>
 
                     <span>
                         LEARN. DEVELOP. BUILD. MOVE FORWARD.
