@@ -1,27 +1,23 @@
 import { Navigate, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { getAuthToken, isAuthenticated, hasRole, clearAuth } from '../../services/authTokenService'
 
 function AdminProtectedRoute() {
-    const accessToken =
-        localStorage.getItem('buddyAccessToken') ||
-        sessionStorage.getItem('buddyAccessToken')
+    useEffect(() => {
+        // Check authentication on mount
+        if (!isAuthenticated()) {
+            clearAuth()
+        }
+    }, [])
 
-    const storedRoles =
-        localStorage.getItem('buddyRoles') ||
-        sessionStorage.getItem('buddyRoles')
-
-    let roles = []
-
-    try {
-        roles = JSON.parse(storedRoles || '[]')
-    } catch {
-        roles = []
-    }
+    const accessToken = getAuthToken()
 
     if (!accessToken) {
         return <Navigate to="/login" replace />
     }
 
-    if (!Array.isArray(roles) || !roles.includes('ADMIN')) {
+    // Check for ADMIN role
+    if (!hasRole('ADMIN')) {
         return <Navigate to="/dashboard" replace />
     }
 

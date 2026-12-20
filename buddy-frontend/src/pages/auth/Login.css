@@ -866,3 +866,51 @@
         display: none;
     }
 }
+
+
+/* Registration page: preserve Login styling and allow vertical scrolling */
+.buddy-login.buddy-register-page {
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+/* Shared floating background animation */
+@keyframes buddyWaterFloat {
+    0%, 100% { transform: scale(1.13) translate3d(0, 0, 0) rotate(0deg); }
+    25% { transform: scale(1.16) translate3d(-9px, -7px, 0) rotate(-0.25deg); }
+    50% { transform: scale(1.14) translate3d(7px, -10px, 0) rotate(0.25deg); }
+    75% { transform: scale(1.17) translate3d(-5px, 7px, 0) rotate(-0.15deg); }
+}
+
+@keyframes buddyCaustics {
+    0%, 100% { opacity: 0.12; transform: translateY(0); }
+    50% { opacity: 0.25; transform: translateY(-10px); }
+}
+
+.buddy-login.buddy-register-page .buddy-water-float {
+    animation: buddyWaterFloat 16s ease-in-out infinite;
+    will-change: transform;
+}
+
+.buddy-login.buddy-register-page .buddy-water-sheen {
+    animation: buddyCaustics 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .buddy-login.buddy-register-page .buddy-water-float,
+    .buddy-login.buddy-register-page .buddy-water-sheen {
+        animation: none !important;
+    }
+}/* Center registration button content */
+.buddy-register-page .buddy-signin-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.buddy-register-page .buddy-signin-submit svg {
+    display: block;
+    flex-shrink: 0;
+}

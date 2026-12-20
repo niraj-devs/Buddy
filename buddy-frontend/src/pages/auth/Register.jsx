@@ -1,259 +1,188 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, BookOpen, Eye, EyeOff } from 'lucide-react'
-import './Auth.css'
+import './Login.css'
 import PosterBackground from './PosterBackground'
+import { register } from '../../services/authService'
+import { isAuthenticated } from '../../services/authTokenService'
 
 function Register() {
-const navigate = useNavigate()
-const [showPassword, setShowPassword] = useState(false)
-const [form, setForm] = useState({
-fullName: '',
-email: '',
-password: '',
-confirmPassword: '',
-})
-const [isSubmitting, setIsSubmitting] = useState(false)
-const [error, setError] = useState('')
+    const navigate = useNavigate()
 
-const handleChange = (event) => {
-    setForm({ ...form, [event.target.name]: event.target.value })
-    setError('')
-}
+    const [form, setForm] = useState({
+        firstName: '',
+        lastName: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+    })
 
-const handleSubmit = async (event) => {
-    event.preventDefault()
+    const [showPassword, setShowPassword] = useState(false)
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+    const [termsAccepted, setTermsAccepted] = useState(false)
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [error, setError] = useState('')
 
-    if (form.fullName.trim().length < 2) {
-        setError('Please enter your full name.')
-        return
+    useEffect(() => {
+        if (isAuthenticated()) {
+            navigate('/dashboard', { replace: true })
+        }
+    }, [navigate])
+
+    const handleChange = (event) => {
+        const { name, value } = event.target
+
+        setForm((previous) => ({
+            ...previous,
+            [name]: value,
+        }))
+
+        setError('')
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-        setError('Please enter a valid email address.')
-        return
-    }
+    const handleSubmit = async (event) => {
+        event.preventDefault()
 
-    if (form.password.length < 8) {
-        setError('Your password must contain at least 8 characters.')
-        return
-    }
-
-    if (form.password !== form.confirmPassword) {
-        setError('Your passwords do not match.')
-        return
-    }
-
-    const nameParts = form.fullName.trim().split(/\s+/)
-
-    const firstName = nameParts[0]
-    const lastName = nameParts.slice(1).join(' ') || firstName
-
-    setIsSubmitting(true)
-    setError('')
-
-    try {
-        const response = await fetch('/api/auth/register', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                firstName,
-                lastName,
-                email: form.email.trim(),
-                password: form.password,
-            }),
-        })
-
-        const data = await response.json().catch(() => null)
-
-        if (!response.ok) {
-            setError(
-                data?.message ||
-                data?.detail ||
-                (response.status === 409
-                    ? 'An account with this email already exists.'
-                    : `Registration failed (${response.status}). Please try again.`)
-            )
+        if (!form.firstName.trim() || !form.lastName.trim()) {
+            setError('Please enter your first and last name.')
             return
         }
 
-       navigate('/login', {
-           state: {
-               registeredEmail: form.email.trim(),
-               registeredFirstName: firstName,
-           },
-       })
-    } catch (error) {
-        console.error('Registration request failed:', error)
-        setError('Could not connect to Buddy. Check whether the backend is running.')
-    } finally {
-        setIsSubmitting(false)
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+            setError('Please enter a valid email address.')
+            return
+        }
+
+        if (form.password.length < 8) {
+            setError('Your password must contain at least 8 characters.')
+            return
+        }
+
+        if (form.password !== form.confirmPassword) {
+            setError('Your passwords do not match.')
+            return
+        }
+
+        if (!termsAccepted) {
+            setError('Please accept the Terms of Service and Privacy Policy.')
+            return
+        }
+
+        setIsSubmitting(true)
+        setError('')
+
+        try {
+            const result = await register({
+                firstName: form.firstName.trim(),
+                lastName: form.lastName.trim(),
+                email: form.email.trim(),
+                password: form.password,
+            })
+
+            navigate('/login', {
+                replace: true,
+                state: {
+                    registeredEmail: result.email,
+                    registrationMessage:
+                        result.message || 'Registration successful. Please sign in.',
+                },
+            })
+        } catch (requestError) {
+            setError(
+                requestError.message ||
+                'Could not create your account. Please try again.'
+            )
+        } finally {
+            setIsSubmitting(false)
+        }
     }
-}
 
-return (
-    <main className="auth-page">
-        <PosterBackground />
-        <section className="auth-aside">
-            <Link to="/" className="auth-brand">
-                <span className="auth-brand-icon">
-                    <BookOpen size={22} />
-                </span>
-                <span>Buddy</span>
-            </Link>
+    return (
+        <main className="buddy-login buddy-register-page">
+            <PosterBackground />
 
-            <div className="auth-aside-content">
-                <p className="auth-eyebrow">
-                    YOUR NEXT CHAPTER STARTS HERE
-                </p>
-
-                <h1>
-                    Small steps.
-                    <br />
-                    Remarkable progress.
-                </h1>
-
-                <p>
-                    Bring your academics, skills, and career goals together.
-                    Build your journey one milestone at a time.
-                </p>
-
-                <div className="auth-note">
-                    <span className="auth-note-mark">✓</span>
-                    <span>
-                        A clearer path from learning to opportunity.
-                    </span>
-                </div>
-            </div>
-
-            <p className="auth-aside-footer">
-                Your pace. Your priorities. Your progress.
-            </p>
-        </section>
-
-        <section className="auth-main">
-            <div className="auth-form-wrap">
-                <div className="auth-mobile-brand">
+            <section className="buddy-login-content">
+                <Link to="/" className="auth-brand buddy-login-brand">
                     <span className="auth-brand-icon">
                         <BookOpen size={22} />
                     </span>
                     <span>Buddy</span>
-                </div>
+                </Link>
 
-                <p className="auth-step">GET STARTED</p>
-
-                <h2>Create your account</h2>
-
-                <p className="auth-subtitle">
-                    Connect with your Buddy and grow together.
-                </p>
-
-                <form
-                    className="auth-form"
-                    onSubmit={handleSubmit}
-                    noValidate
-                >
-                    <label htmlFor="fullName">Full name</label>
-
-                    <input
-                        id="fullName"
-                        name="fullName"
-                        type="text"
-                        placeholder="Enter your full name"
-                        autoComplete="name"
-                        value={form.fullName}
-                        onChange={handleChange}
-                        required
-                    />
-
-                    <label htmlFor="registerEmail">Email address</label>
-
-                    <input
-                        id="registerEmail"
-                        name="email"
-                        type="email"
-                        placeholder="you@example.com"
-                        autoComplete="email"
-                        value={form.email}
-                        onChange={handleChange}
-                        required
-                    />
-
-                    <label htmlFor="registerPassword">Password</label>
-
-                    <div className="auth-password-field">
-                        <input
-                            id="registerPassword"
-                            name="password"
-                            type={showPassword ? 'text' : 'password'}
-                            placeholder="At least 8 characters"
-                            autoComplete="new-password"
-                            value={form.password}
-                            onChange={handleChange}
-                            required
-                        />
-
-                        <button
-                            type="button"
-                            className="auth-password-toggle"
-                            onClick={() => setShowPassword(!showPassword)}
-                            aria-label={
-                                showPassword ? 'Hide password' : 'Show password'
-                            }
-                        >
-                            {showPassword
-                                ? <EyeOff size={18} />
-                                : <Eye size={18} />
-                            }
-                        </button>
+                <div className="buddy-signin-card">
+                    <div className="buddy-signin-heading">
+                        <p className="buddy-signin-eyebrow">YOUR STUDENT SPACE</p>
+                        <h1>Create your account</h1>
+                        <p>Start your journey with Buddy. Learn, build, and grow together.</p>
                     </div>
 
-                    <label htmlFor="confirmPassword">
-                        Confirm password
-                    </label>
+                    <form className="buddy-signin-form" onSubmit={handleSubmit} noValidate>
+                        <label className="buddy-floating-field">
+                            <input id="register-firstName" name="firstName" type="text" placeholder=" " autoComplete="given-name" value={form.firstName} onChange={handleChange} required />
+                            <span>First name</span>
+                        </label>
 
-                    <input
-                        id="confirmPassword"
-                        name="confirmPassword"
-                        type="password"
-                        placeholder="Enter your password again"
-                        autoComplete="new-password"
-                        value={form.confirmPassword}
-                        onChange={handleChange}
-                        required
-                    />
+                        <label className="buddy-floating-field">
+                            <input id="register-lastName" name="lastName" type="text" placeholder=" " autoComplete="family-name" value={form.lastName} onChange={handleChange} required />
+                            <span>Last name</span>
+                        </label>
 
-                    {error && (
-                        <p className="auth-error" role="alert">
-                            {error}
-                        </p>
-                    )}
+                        <label className="buddy-floating-field">
+                            <input id="register-email" name="email" type="email" placeholder=" " autoComplete="email" value={form.email} onChange={handleChange} required />
+                            <span>Email address</span>
+                        </label>
 
-                    <button
-                        type="submit"
-                        className="auth-submit"
-                        disabled={isSubmitting}
-                    >
-                        {isSubmitting ? 'Creating account...' : 'Create account'}
-                        {!isSubmitting && <ArrowRight size={18} />}
-                    </button>
-                </form>
+                        <label className="buddy-floating-field buddy-password-field">
+                            <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} placeholder=" " autoComplete="new-password" value={form.password} onChange={handleChange} required />
+                            <span>Password</span>
+                            <button type="button" className="buddy-password-toggle" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </label>
 
-                <p className="auth-switch">
-                    Already have an account? <Link to="/login">Log in</Link>
-                </p>
+                        <label className="buddy-floating-field buddy-password-field">
+                            <input id="register-confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} placeholder=" " autoComplete="new-password" value={form.confirmPassword} onChange={handleChange} required />
+                            <span>Confirm password</span>
+                            <button type="button" className="buddy-password-toggle" onClick={() => setShowConfirmPassword((value) => !value)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}>
+                                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        </label>
 
-                <p className="auth-legal">
-                    By continuing, you agree to use Buddy responsibly.
-                </p>
-            </div>
-        </section>
-    </main>
-)
+                        <label className="buddy-register-terms">
+                            <input
+                                id="register-terms"
+                                type="checkbox"
+                                checked={termsAccepted}
+                                onChange={(event) => {
+                                    setTermsAccepted(event.target.checked)
+                                    setError('')
+                                }}
+                            />
+                            <span>
+                                I agree to the <Link to="/terms">Terms of Service</Link>
+                                {' '}and <Link to="/privacy">Privacy Policy</Link>
+                            </span>
+                        </label>
 
+                        {error && <p className="buddy-register-error" role="alert">{error}</p>}
 
+                        <button type="submit" className="buddy-signin-submit" disabled={isSubmitting}>
+                            {isSubmitting ? 'Creating account...' : 'Create account'}
+                            {!isSubmitting && <ArrowRight size={18} />}
+                        </button>
+                    </form>
+
+                    <p className="buddy-signup-prompt">
+                        Already have an account? <Link to="/login">Sign in</Link>
+                    </p>
+
+                    <p className="buddy-signin-disclaimer">
+                        Your pace. Your priorities. Your progress.
+                    </p>
+                </div>
+            </section>
+        </main>
+    )
 }
 
 export default Register

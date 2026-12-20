@@ -4,6 +4,7 @@ import AdminSidebar from './AdminSidebar'
 import AdminFooter from './AdminFooter'
 import { LogOut, ShieldCheck, Menu } from 'lucide-react'
 import './AdminLayout.css'
+import { apiFetch } from '../services/api'
 
 function AdminLayout() {
     const navigate = useNavigate()
@@ -16,16 +17,11 @@ function AdminLayout() {
 
     const handleLogout = async () => {
         const refreshToken = getStoredValue('buddyRefreshToken')
-        const accessToken = getStoredValue('buddyAccessToken')
 
         try {
             if (refreshToken) {
-                await fetch('/api/auth/logout', {
+                await apiFetch('/auth/logout', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-                    },
                     body: JSON.stringify({ refreshToken }),
                 })
             }

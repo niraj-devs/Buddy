@@ -8,8 +8,9 @@
     isolation: isolate;
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    min-height: calc(100vh - 80px);
-    overflow: hidden;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
     color: #f4f7ff;
     background: #07090e;
 }
@@ -520,7 +521,7 @@
 @media (max-width: 800px) {
     .auth-page {
         grid-template-columns: 1fr;
-        min-height: calc(100vh - 80px);
+        min-height: 100vh;
     }
 
     .auth-aside {

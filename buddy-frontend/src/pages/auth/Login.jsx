@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { login } from '../../services/authService'
+import {
+    setAccessToken,
+    setRefreshToken,
+    setUserDetails,
+    isAuthenticated,
+    hasRole,
+} from '../../services/authTokenService'
 import {
 Eye,
 EyeOff,
@@ -16,17 +24,17 @@ import './Login.css'
 
 
 const POSTER_CARDS = [
-    { title: 'PROGRAMMING', subtitle: 'THINK • CODE • SOLVE', color: '#075985' },
+    { title: 'PROGRAMMING', subtitle: 'THINK ΓÇó CODE ΓÇó SOLVE', color: '#075985' },
     { title: 'PROJECTS', subtitle: 'TURN IDEAS INTO REALITY', color: '#164e63' },
     { title: 'EXPLORE', subtitle: 'DISCOVER YOUR INTERESTS', color: '#173b76' },
-     { title: 'ACADEMICS', subtitle: 'SUBJECTS • NOTES • PYQs', color: '#92400e' },
+     { title: 'ACADEMICS', subtitle: 'SUBJECTS ΓÇó NOTES ΓÇó PYQs', color: '#92400e' },
     { title: 'DSA', subtitle: 'LOGIC & PROBLEM SOLVING', color: '#166534' },
     { title: 'FOUNDATIONS', subtitle: 'BUILD STRONG BASICS', color: '#563b85' },
-    { title: 'TECH STACK', subtitle: 'WEB • AI • CLOUD • MORE', color: '#9f1239' },
+    { title: 'TECH STACK', subtitle: 'WEB ΓÇó AI ΓÇó CLOUD ΓÇó MORE', color: '#9f1239' },
     { title: 'CAREER', subtitle: 'EXPLORE YOUR PATH', color: '#115e59' },
     { title: 'COLLABORATE', subtitle: 'LEARN AND BUILD TOGETHER', color: '#3730a3' },
     { title: 'INTERNSHIPS', subtitle: 'GAIN REAL-WORLD EXPERIENCE', color: '#854d0e' },
-    { title: 'PLACEMENTS', subtitle: 'PREPARE • PRACTICE • PERFORM', color: '#7f1d1d' },
+    { title: 'PLACEMENTS', subtitle: 'PREPARE ΓÇó PRACTICE ΓÇó PERFORM', color: '#7f1d1d' },
     { title: 'YOUR FUTURE', subtitle: 'MAKE EVERY SEMESTER COUNT', color: '#334155' },
 ];
 
@@ -50,7 +58,7 @@ const [showPassword, setShowPassword] = useState(false)
 const [rememberMe, setRememberMe] = useState(true)
 const [useSignInCode, setUseSignInCode] = useState(false)
 const [learnMoreOpen, setLearnMoreOpen] = useState(false)
-const [statusMessage, setStatusMessage] = useState('')
+const [statusMessage, setStatusMessage] = useState(location.state?.registrationMessage || '')
 const [customImage, setCustomImage] = useState('')
 const [imageUrlInput, setImageUrlInput] = useState('')
 const [waveMode, setWaveMode] = useState('liquid')
@@ -61,6 +69,12 @@ const [showControls, setShowControls] = useState(false)
 const turbulenceRef = useRef(null)
 const fileInputRef = useRef(null)
 const messageTimerRef = useRef(null)
+
+useEffect(() => {
+    if (isAuthenticated()) {
+        navigate(hasRole('ADMIN') ? '/admin/dashboard' : '/dashboard', { replace: true })
+    }
+}, [navigate])
 
 const handlePosterMouseMove = (event) => {
     const poster = event.currentTarget
@@ -233,73 +247,34 @@ const handleSignIn = async (event) => {
         return
     }
 
+    if (isSubmitting) return
+
     setIsSubmitting(true)
 
     try {
-        const response = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                email: normalizedEmail,
-                password,
-            }),
-        })
+        const result = await login(normalizedEmail, password)
 
-        const data = await response.json().catch(() => null)
-
-        if (!response.ok) {
-            showMessage(
-                data?.message ||
-                data?.detail ||
-                (response.status === 401
-                    ? 'Invalid email or password.'
-                    : `Login failed (${response.status}). Please try again.`)
-            )
-            return
+        if (!result?.accessToken || !result?.refreshToken) {
+            throw new Error('The server returned an unexpected login response.')
         }
 
-        if (!data?.accessToken || !data?.refreshToken) {
-            showMessage('The server returned an unexpected login response.')
-            return
-        }
+        setAccessToken(result.accessToken, rememberMe)
+        setRefreshToken(result.refreshToken, rememberMe)
 
-        const storage = rememberMe ? localStorage : sessionStorage
+        setUserDetails({
+            email: result.email,
+            firstName: result.firstName,
+            lastName: result.lastName,
+            roles: result.roles,
+        }, rememberMe)
 
-        // Clear previous login data from both storage locations.
-        const keys = [
-            'buddyAccessToken',
-            'buddyRefreshToken',
-            'buddyEmail',
-            'buddyFirstName',
-            'buddyLastName',
-            'buddyRoles',
-        ]
-
-        keys.forEach((key) => {
-            localStorage.removeItem(key)
-            sessionStorage.removeItem(key)
-        })
-
-        // Store the authenticated student's details from the backend.
-        storage.setItem('buddyAccessToken', data.accessToken)
-        storage.setItem('buddyRefreshToken', data.refreshToken)
-        storage.setItem('buddyEmail', data.email)
-        storage.setItem('buddyFirstName', data.firstName)
-        storage.setItem('buddyLastName', data.lastName)
-        storage.setItem('buddyRoles', JSON.stringify(data.roles || []))
-        // Notify the Navbar that authentication has changed.
         window.dispatchEvent(new Event('buddy-auth-changed'))
 
-        showMessage('Login successful!')
-
-        navigate('/dashboard', { replace: true })
-
+        navigate(hasRole('ADMIN') ? '/admin/dashboard' : '/dashboard', { replace: true })
     } catch (error) {
         console.error('Login request failed:', error)
         showMessage(
-            'Could not connect to Buddy. Check whether the backend is running.'
+            error.message || 'Login failed. Please check your credentials and try again.'
         )
     } finally {
         setIsSubmitting(false)
@@ -391,7 +366,7 @@ return (
                                 >
                                     <div className="buddy-poster-top">
                                         <span className="buddy-poster-mark">B.</span>
-                                        <span>LEARN · BUILD · GROW</span>
+                                        <span>LEARN ┬╖ BUILD ┬╖ GROW</span>
                                     </div>
 
                                     <div className="buddy-poster-title">
