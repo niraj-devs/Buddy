@@ -1,23 +1,16 @@
+import { apiFetch } from './api'
+
 const BASE_URL = '/api/admin/opportunities'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
 
 async function adminOpportunityRequest(path = '', options = {}) {
-    const token = getAccessToken()
-
-    if (!token) {
-        throw new Error('Your session has expired. Please log in again.')
-    }
 
     const headers = {
-        Authorization: `Bearer ${token}`,
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
     }
 
-    const response = await fetch(`${BASE_URL}${path}`, {
+    const response = await apiFetch(`${BASE_URL}${path}`, {
         ...options,
         headers,
     })
@@ -69,14 +62,9 @@ export const getAdminOpportunitySkills = (id) =>
     adminOpportunityRequest(`/${id}/skills`)
 
 export const getAdminSkills = async () => {
-    const token = getAccessToken()
 
-    if (!token) {
-        throw new Error('Your session has expired. Please log in again.')
-    }
-
-    const response = await fetch('/api/admin/skills', {
-        headers: { Authorization: `Bearer ${token}` },
+    const response = await apiFetch('/api/admin/skills', {
+        
     })
 
     const data = await response.json().catch(() => null)
