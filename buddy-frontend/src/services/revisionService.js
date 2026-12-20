@@ -1,18 +1,15 @@
-﻿const BASE_URL = '/api/revisions'
+import { apiFetch } from './api'
 
-const getAccessToken = () =>
-    localStorage.getItem('buddyAccessToken') ||
-    sessionStorage.getItem('buddyAccessToken')
+const BASE_URL = '/api/revisions'
+
 
 async function revisionRequest(path, options = {}) {
-    const token = getAccessToken()
 
-    const response = await fetch(`${BASE_URL}${path}`, {
+    const response = await apiFetch(`${BASE_URL}${path}`, {
         ...options,
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            ...options.headers,
+                        ...options.headers,
         },
     })
 
