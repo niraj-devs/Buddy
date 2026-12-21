@@ -1,4 +1,4 @@
-
+﻿
 import React from "react";
 import { Link } from "react-router-dom";
 import "./Footer.css";
@@ -66,22 +66,20 @@ export default function Footer() {
 
         {/* Centered Status */}
         <div className="pf__journey">
-          <span className="pf__status-dot" aria-hidden="true"></span>
 
-          <p>Your journey. Your pace. Your future.</p>
+          <p>Buddy by niraj-devs</p>
         </div>
 
         {/* Centered Copyright */}
         <div className="pf__bottom">
           <p>
-            © {currentYear} <strong>Buddy</strong>
-            <span className="pf__love">
-              Built with <span aria-label="love">♥</span> for students who
-              want to move forward.
-            </span>
-          </p>
-
-          <a href="#root" className="pf__back-top">
+  © {currentYear} <strong>Buddy</strong>
+  <span></span>
+  <span className="pf__love">
+    With <span aria-label="love">♥</span> for students who want to move forward.
+  </span>
+</p>
+<a href="#root" className="pf__back-top">
             Back to top <span aria-hidden="true">↑</span>
           </a>
         </div>

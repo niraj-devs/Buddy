@@ -1,12 +1,12 @@
-import { apiFetch } from '../services/api'
 import { MagicalShiningBook } from './MagicalShiningBook'
+import { apiFetch } from '../services/api'
 import { useEffect, useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 
 import { getMyDashboardSummary } from '../services/dashboardService'
 import { getMySkills } from '../services/skillService'
 import { getAcademicProgressSummary } from '../services/academicService'
-import { getMyTasks } from '../services/taskService'
+import { getMyTasks, createTask } from '../services/taskService'
 import DashboardGoalProgress from './DashboardGoalProgress'
 import './Dashboard.css'
 
@@ -34,33 +34,6 @@ const stats = [
         progress: 0,
         icon: 'T',
         target: 'today-tasks',
-    },
-]
-
-const shortcuts = [
-    {
-        number: '01',
-        title: 'College Academics',
-        description: 'Subjects, topics and revision',
-        target: 'academics',
-    },
-    {
-        number: '02',
-        title: 'Career Roadmaps',
-        description: 'Build skills step by step',
-        target: 'roadmaps',
-    },
-    {
-        number: '03',
-        title: 'Projects & Experience',
-        description: 'Turn knowledge into practice',
-        target: 'projects',
-    },
-    {
-        number: '04',
-        title: 'Opportunities',
-        description: 'Discover your next opportunity',
-        target: 'opportunities',
     },
 ]
 
@@ -204,6 +177,40 @@ function Dashboard() {
     )
 
     const [greeting, setGreeting] = useState(getGreeting)
+    const [typedGreeting, setTypedGreeting] = useState('')
+    const [showTagline, setShowTagline] = useState(false)
+    const [playBookAnimation, setPlayBookAnimation] = useState(false)
+    // Run the welcome sequence once when the dashboard opens.
+    useEffect(() => {
+        const fullGreeting = `${greeting}, ${firstName}!`
+        let index = 0
+        let typeTimer
+        let bookTimer
+
+        setTypedGreeting('')
+        setShowTagline(false)
+        setPlayBookAnimation(false)
+
+        setShowTagline(true)
+
+        typeTimer = setInterval(() => {
+            index += 1
+            setTypedGreeting(fullGreeting.slice(0, index))
+
+            if (index >= fullGreeting.length) {
+                clearInterval(typeTimer)
+                bookTimer = setTimeout(() => {
+                    setPlayBookAnimation(true)
+                }, 1400)
+            }
+        }, 75)
+
+        return () => {
+            clearInterval(typeTimer)
+            clearTimeout(bookTimer)
+        }
+    }, [])
+
     const [showAddTask, setShowAddTask] = useState(false)
     const [newTaskTitle, setNewTaskTitle] = useState('')
     const [newTaskDueDate, setNewTaskDueDate] = useState('')
@@ -352,7 +359,12 @@ const deleteTask = async (taskId) => {
         )
         .sort((a, b) => a.date.localeCompare(b.date))
         .slice(0, 5)
-    const completedTaskCount = displayedTasks.filter(
+    const tasksNotInDeadlines = displayedTasks.filter(task =>
+    !upcomingDeadlines.some(deadline =>
+        (deadline.id ?? deadline.title) === (task.id ?? task.title)
+    )
+)
+        const completedTaskCount = displayedTasks.filter(
         (task) => task.completed
     ).length
 
@@ -540,48 +552,34 @@ useEffect(() => {
 
             <section className="dashboard-main">
                 <header className="dashboard-topbar">
-                    <div>
-                        <p className="dashboard-breadcrumb">
-                            WORKSPACE / OVERVIEW
-                        </p>
-                        <h1>Your Dashboard</h1>
-                    </div>
-
-                    <a href="/login" className="dashboard-account-link">
-                        Account
-                        <span aria-hidden="true">{'\u2197'}</span>
-                    </a>
-                </header>
+    <div className="dashboard-heading">
+</div>
+</header>
 
                 <section className="dashboard-welcome">
                     <div className="dashboard-magical-book-bg" aria-hidden="true">
-                        <MagicalShiningBook
-                            isPlaying={true}
-                            flipSpeed={1}
-                            glowIntensity={1}
-                            starDensity={1}
-                            enableSigning={true}
-                        />
-                    </div>
+    <MagicalShiningBook
+        isPlaying={playBookAnimation}
+        flipSpeed={1}
+        glowIntensity={1}
+        starDensity={0}
+        enableSigning={false}
+    />
+</div>
                     <div className="dashboard-welcome-copy">
-                        <p className="dashboard-eyebrow">
-                            YOUR JOURNEY CONTINUES
-                        </p>
+
 
                         <h2>
                             <span className="greeting-main">
-                                {greeting}, {firstName}!
+                                {typedGreeting}
                             </span>
 
-                            <span className="greeting-tagline">
-                                Let's make today count.
+                            <span className={`greeting-tagline ${showTagline ? "greeting-visible" : ""}`}>
+                                {showTagline ? "Your journey with your Buddy" : ''}
                             </span>
                         </h2>
 
-                        <p>
-                            Keep your academics, career goals, and personal
-                            progress moving in the right direction.
-                        </p>
+                        <p>Learn, build skills, track progress, achieve goals, and discover opportunities.</p>
 
                         <a
                             href="#today-tasks"
@@ -625,12 +623,14 @@ useEffect(() => {
                             className="dashboard-stat-card"
                             key={stat.label}
                             onClick={() => {
-                    if (stat.label === 'Skills Developed') {
-                        window.location.assign('/roadmaps')
-    } else {
-        scrollToSection(stat.target)
-    }
-}}
+                                if (stat.label === 'Skills Developed') {
+                                    window.location.assign('/roadmaps')
+                                } else if (stat.label === 'Academic Progress') {
+                                    window.location.assign('/academics')
+                                } else {
+                                    scrollToSection(stat.target)
+                                }
+                            }}
                             aria-label={`${stat.label}: ${stat.value}. View details`}
                         >
                             <div className="dashboard-stat-top">
@@ -651,9 +651,8 @@ useEffect(() => {
                                 <AnimatedProgressRing progress={stat.progress} />
                             </div>
 
-                            <p className="dashboard-stat-label">
-                                {stat.label}
-                            </p>
+                            <p className="dashboard-stat-label"><strong>
+                                {stat.label}</strong></p>
 
                             <strong className="dashboard-stat-value">
                                 {stat.value}
@@ -674,9 +673,6 @@ useEffect(() => {
                             <p className="dashboard-eyebrow">YOUR PROGRESS</p>
                             <h2>Planning Overview</h2>
                         </div>
-                        <span className="dashboard-panel-count">
-                            GOALS {'\u00B7'} TASKS {'\u00B7'} REVISIONS
-                        </span>
                     </div>
 
                     <div className="dashboard-planning-grid">
@@ -724,19 +720,17 @@ useEffect(() => {
                     </div>
                 </section>
 
-                <section
-    className="dashboard-deadlines-section"
-    aria-label="Upcoming deadlines"
->
-    <div className="dashboard-deadlines-heading">
+                <section className="dashboard-panel dashboard-priorities-panel" aria-label="Your priorities">
+    <div className="dashboard-panel-heading">
         <div>
             <p className="dashboard-eyebrow">STAY ON TRACK</p>
-            <h2>Upcoming Deadlines</h2>
+            <h2>Your Priorities</h2>
         </div>
         <span className="dashboard-deadlines-count">
-            {upcomingDeadlines.length} TASKS
+            {upcomingDeadlines.length} DEADLINES
         </span>
     </div>
+    <div className="dashboard-deadlines-content">
 
     {tasksLoading ? (
         <p>Loading deadlines...</p>
@@ -786,71 +780,12 @@ useEffect(() => {
             })}
         </div>
     )}
-</section>
-<section className="dashboard-content-grid">
-                    <div className="dashboard-panel dashboard-quick-panel">
+    </div>
+    <div id="today-tasks" className="dashboard-tasks-content">
                         <div className="dashboard-panel-heading">
                             <div>
-                                <p className="dashboard-eyebrow">
-                                    YOUR WORKSPACE
-                                </p>
-                                <h2>Pick up where you left off.</h2>
-                            </div>
 
-                            <span className="dashboard-panel-count">
-                                04 AREAS
-                            </span>
-                        </div>
-
-                        <div className="dashboard-shortcuts">
-                            {shortcuts.map((shortcut) => (
-                                <a
-                                href={`#${shortcut.target}`}
-                                className="dashboard-shortcut"
-                                key={shortcut.number}
-                                onPointerMove={(event) => {
-                                const rect = event.currentTarget.getBoundingClientRect()
-                                const x = ((event.clientX - rect.left) / rect.width) * 100
-                                const y = ((event.clientY - rect.top) / rect.height) * 100
-
-
-                                event.currentTarget.style.setProperty('--pointer-x', `${x}%`)
-                                event.currentTarget.style.setProperty('--pointer-y', `${y}%`)
-                                }}
-
-
-                                >
-
-                                    <span className="dashboard-shortcut-number">
-                                        {shortcut.number}
-                                    </span>
-
-                                    <span className="dashboard-shortcut-copy">
-                                        <strong>{shortcut.title}</strong>
-                                        <span>{shortcut.description}</span>
-                                    </span>
-
-                                    <span
-                                        className="dashboard-shortcut-arrow"
-                                        aria-hidden="true"
-                                    >
-                                        {'\u2192'}
-                                    </span>
-                                </a>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div
-                        className="dashboard-panel dashboard-tasks-panel"
-                        id="today-tasks"
-                    >
-                        <div className="dashboard-panel-heading">
-                            <div>
-                                <p className="dashboard-eyebrow">
-                                    STAY ON TRACK
-                                </p>
-                                <h2>Today's priorities</h2>
+                                <h3>Today's Tasks</h3>
                             </div>
 
                         </div>
@@ -905,10 +840,10 @@ useEffect(() => {
                                 <p>Loading your tasks...</p>
                             ) : tasksError ? (
                                 <p role="alert">{tasksError}</p>
-                            ) : displayedTasks.length === 0 ? (
-                                <p>No tasks yet. Add your first task to get started.</p>
+                            ) : tasksNotInDeadlines.length === 0 ? (
+                                <p>No other tasks for today. Add a task to keep your momentum going.</p>
                             ) : (
-                                displayedTasks.map((task) => (
+                                tasksNotInDeadlines.map((task) => (
                                 <article
                                     className="dashboard-task"
                                     key={task.id ?? task.title}
@@ -966,7 +901,7 @@ useEffect(() => {
                                 </article>
                             )))}
                         </div>
-                    </div>
+                </div>
                 </section>
 
                 <footer className="dashboard-footer">

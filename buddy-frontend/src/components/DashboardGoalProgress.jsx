@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyGoals } from '../services/goalService'
 import { getGoalMilestones } from '../services/milestoneService'
@@ -79,7 +79,7 @@ function DashboardGoalProgress() {
                 </div>
 
                 <Link to="/goals" className="dashboard-goals-link">
-                    Manage Goals →
+                    Manage Goals ?
                 </Link>
             </div>
 

@@ -1,6 +1,6 @@
 
 /* ========================================
-   BUDDY NAVBAR â€” PREMIUM CHARCOAL
+   BUDDY NAVBAR Ã¢â‚¬â€ PREMIUM CHARCOAL
 ======================================== */
 
 header.navbar-visible,
@@ -10,7 +10,7 @@ header.navbar-hidden {
     left: 0;
     width: 100%;
     height: 82px;
-    z-index: 1000;
+    z-index: 10000 !important;
 
     background-color: #171717;
     border-bottom: 1px solid #2C2C2C;
@@ -73,7 +73,7 @@ padding-left: 20px;
     line-height: 1;
 }
 
-/* Text logo â€” retained if needed */
+/* Text logo Ã¢â‚¬â€ retained if needed */
 
 .brand-name {
     font-family: 'Outfit', sans-serif;
@@ -594,7 +594,7 @@ padding-left: 20px;
     position: absolute;
     top: calc(100% + 12px);
     right: 0;
-    z-index: 1000;
+    z-index: 10000 !important;
     width: min(340px, calc(100vw - 32px));
     padding: 12px;
     overflow: hidden;
@@ -1059,13 +1059,39 @@ background: #f0f4f1;
 
 
 
-/* Authenticated mobile navigation visibility */
-@media (max-width: 680px) {
-    .mobile-menu-toggle {
-        display: flex;
-    }
+/* =====================================================
+   FINAL RESPONSIVE NAVBAR DIMENSIONS
+===================================================== */
+
+/* Desktop: 82px header with a proportionate logo. */
+.brand-logo {
+    height: 58px;
+    max-width: 190px;
 }
-/* Keep the responsive navbar dimensionally stable */
+
+/* Keep the navbar fixed and visible while scrolling. */
+header.navbar-visible,
+header.navbar-hidden {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 10000 !important;
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    background-color: #171717 !important;
+    border-bottom: 1px solid #2C2C2C !important;
+    box-shadow: 0 3px 16px rgba(0, 0, 0, 0.18) !important;
+}
+
+.navbar {
+    z-index: 9999 !important;
+}
+
+/* Tablet: compact 72px single-row navbar. */
 @media (max-width: 900px) {
     header.navbar-visible,
     header.navbar-hidden {
@@ -1082,8 +1108,15 @@ background: #f0f4f1;
         flex-wrap: nowrap !important;
         align-items: center;
         gap: 8px;
+        padding-left: 24px;
+        padding-right: 24px;
         box-sizing: border-box;
         overflow: visible;
+    }
+
+    .brand-logo {
+        height: 52px;
+        max-width: 170px;
     }
 
     .workspace-navbar-menu-trigger {
@@ -1091,12 +1124,73 @@ background: #f0f4f1;
     }
 }
 
-@media (max-width: 380px) {
-    header.navbar-visible,
-    header.navbar-hidden,
+/* Mobile: authenticated navbar stays compact. */
+@media (max-width: 680px) {
     .navbar-container {
+        flex-wrap: nowrap !important;
         height: 72px !important;
         min-height: 72px !important;
         max-height: 72px !important;
+        padding: 8px 16px;
+    }
+
+    .brand-logo {
+        height: 46px;
+        max-width: 150px;
+    }
+
+    .nav-actions {
+        flex-shrink: 0;
+    }
+
+    /* Public navbar has a second row for its navigation links. */
+    header.navbar-visible:has(.nav-links),
+    header.navbar-hidden:has(.nav-links) {
+        height: auto !important;
+        min-height: 72px !important;
+        max-height: none !important;
+    }
+
+    .navbar-container:has(> .nav-links) {
+        flex-wrap: wrap !important;
+        height: auto !important;
+        min-height: 72px !important;
+        max-height: none !important;
+        padding: 10px 20px;
+        gap: 12px;
+    }
+
+    .navbar-container:has(> .nav-links) .brand-logo {
+        height: 46px;
+        max-width: 150px;
+    }
+
+    .navbar-container:has(> .nav-links) .nav-links {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 32px;
+        padding-top: 12px;
+        padding-bottom: 4px;
+    }
+}
+
+/* Very narrow screens. */
+@media (max-width: 380px) {
+    .navbar-container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .navbar-container:has(> .nav-links) {
+        padding: 10px 12px;
+    }
+
+    .navbar-container:has(> .nav-links) .nav-links {
+        gap: 24px;
+    }
+
+    .navbar-container:has(> .nav-links) .nav-links a {
+        font-size: 12px;
     }
 }

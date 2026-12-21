@@ -1009,3 +1009,20 @@
         display: block !important;
     }
 }
+/* =====================================================
+   FINAL COMPACT MENU POSITION — MATCH 72px HEADER
+===================================================== */
+@media (max-width: 900px) {
+    .workspace-menu-backdrop {
+        top: 72px !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+    }
+
+    .workspace-bottom-nav {
+        top: 72px !important;
+    }
+}
