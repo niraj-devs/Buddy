@@ -65,3 +65,11 @@ sidebar-code.txt
 
 # Runtime uploaded question-bank files
 buddy-backend/uploads/
+
+# Docker Compose secrets
+.env
+
+# Docker environment files
+.env.*
+
+buddy-backend/certs/

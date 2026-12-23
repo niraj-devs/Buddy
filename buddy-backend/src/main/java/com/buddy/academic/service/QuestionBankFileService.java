@@ -16,8 +16,12 @@ import com.buddy.student.repository.StudentRepository;
 import jakarta.transaction.Transactional;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
+import com.buddy.academic.storage.QuestionBankFileStorage;
+
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -29,9 +33,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -47,9 +48,7 @@ public class QuestionBankFileService {
     private final SectionRepository sectionRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
-
-    @Value("${buddy.upload.question-bank.directory:uploads/question-banks}")
-    private String storageDirectory;
+    private final QuestionBankFileStorage fileStorage;
 
     @Value("${buddy.upload.question-bank.max-file-size:10485760}")
     private long maxFileSize;
@@ -59,13 +58,15 @@ public class QuestionBankFileService {
             QuestionBankAllocationRepository allocationRepository,
             SectionRepository sectionRepository,
             UserRepository userRepository,
-            StudentRepository studentRepository
+            StudentRepository studentRepository,
+            QuestionBankFileStorage fileStorage
     ) {
         this.fileRepository = fileRepository;
         this.allocationRepository = allocationRepository;
         this.sectionRepository = sectionRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
+        this.fileStorage = fileStorage;
     }
 
     public QuestionBankFileResponse uploadFile(
@@ -118,21 +119,16 @@ public class QuestionBankFileService {
         validateFileSignature(bytes, extension);
 
         String storedFilename = UUID.randomUUID() + extension;
-        Path directory = getStorageDirectory();
-        Path destination = directory.resolve(storedFilename).normalize();
-
-        if (!destination.startsWith(directory)) {
-            throw badRequest("Invalid storage path");
-        }
+        String contentType = getContentType(extension);
 
         try {
-            Files.createDirectories(directory);
-            Files.write(destination, bytes);
+            fileStorage.store(storedFilename, bytes, contentType);
+            registerUploadRollbackCleanup(storedFilename);
 
             QuestionBankFile questionBankFile = new QuestionBankFile();
             questionBankFile.setOriginalFilename(originalFilename);
             questionBankFile.setStoredFilename(storedFilename);
-            questionBankFile.setContentType(getContentType(extension));
+            questionBankFile.setContentType(contentType);
             questionBankFile.setFileSize((long) bytes.length);
             questionBankFile.setUploadedBy(admin);
 
@@ -150,7 +146,7 @@ public class QuestionBankFileService {
 
         } catch (IOException | RuntimeException exception) {
             try {
-                Files.deleteIfExists(destination);
+                fileStorage.delete(storedFilename);
             } catch (IOException cleanupException) {
                 exception.addSuppressed(cleanupException);
             }
@@ -161,7 +157,8 @@ public class QuestionBankFileService {
 
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Unable to store uploaded file"
+                    "Unable to store uploaded file",
+                    exception
             );
         }
     }
@@ -251,16 +248,21 @@ public class QuestionBankFileService {
 
         QuestionBankFile file = allocation.getFile();
 
-        Path directory = getStorageDirectory();
-        Path filePath = directory.resolve(file.getStoredFilename())
-                .normalize();
+        byte[] content;
 
-        if (!filePath.startsWith(directory)
-                || !Files.isRegularFile(filePath)) {
+        try {
+            content = fileStorage.read(file.getStoredFilename());
+        } catch (java.nio.file.NoSuchFileException exception) {
             throw notFound("File content not found");
+        } catch (IOException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Unable to read file content",
+                    exception
+            );
         }
 
-        Resource resource = new FileSystemResource(filePath);
+        Resource resource = new ByteArrayResource(content);
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(file.getContentType()))
@@ -284,32 +286,49 @@ public class QuestionBankFileService {
         QuestionBankFile file = fileRepository.findById(fileId)
                 .orElseThrow(() -> notFound("Question bank file not found"));
 
-        Path directory = getStorageDirectory();
-        Path filePath = directory.resolve(file.getStoredFilename())
-                .normalize();
-
-        if (!filePath.startsWith(directory)) {
-            throw badRequest("Invalid storage path");
-        }
+        String storedFilename = file.getStoredFilename();
 
         fileRepository.delete(file);
 
-        org.springframework.transaction.support.TransactionSynchronizationManager
-                .registerSynchronization(
-                        new org.springframework.transaction.support.TransactionSynchronization() {
-                            @Override
-                            public void afterCommit() {
-                                try {
-                                    Files.deleteIfExists(filePath);
-                                } catch (IOException exception) {
-                                    java.util.logging.Logger
-                                            .getLogger(QuestionBankFileService.class.getName())
-                                            .severe("Unable to delete stored question bank file: "
-                                                    + filePath);
-                                }
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            fileStorage.delete(storedFilename);
+                        } catch (IOException exception) {
+                            java.util.logging.Logger
+                                    .getLogger(QuestionBankFileService.class.getName())
+                                    .severe("Unable to delete stored question bank file: "
+                                            + storedFilename);
+                        }
+                    }
+                }
+        );
+    }
+
+    private void registerUploadRollbackCleanup(String storedFilename) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == TransactionSynchronization.STATUS_ROLLED_BACK) {
+                            try {
+                                fileStorage.delete(storedFilename);
+                            } catch (IOException exception) {
+                                java.util.logging.Logger
+                                        .getLogger(QuestionBankFileService.class.getName())
+                                        .severe("Unable to clean up rolled-back question bank upload: "
+                                                + storedFilename);
                             }
                         }
-                );
+                    }
+                }
+        );
     }
 
     private Student getStudentByEmail(String email) {
@@ -394,12 +413,6 @@ public class QuestionBankFileService {
             case ".png" -> "image/png";
             default -> "application/octet-stream";
         };
-    }
-
-    private Path getStorageDirectory() {
-        return Paths.get(storageDirectory)
-                .toAbsolutePath()
-                .normalize();
     }
 
     private QuestionBankFileResponse toResponse(
