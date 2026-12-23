@@ -2,12 +2,12 @@
 import './Features.css'
 
 const images = [
-    '/public/Academic Companion.png',
-    '/public/Career Roadmaps.png',
-    '/public/Opportunity Discovery.png',
-    '/public/Progress That Matters.png',
-    '/public/Smart Revision Planning.png',
-    '/public/Personalized Student Journey.png',
+    '/Academic Companion.png',
+    '/Career Roadmaps.png',
+    '/Opportunity Discovery.png',
+    '/Progress That Matters.png',
+    '/Smart Revision Planning.png',
+    '/Personalized Student Journey.png',
 ]
 
 function Features() {
@@ -28,7 +28,7 @@ function Features() {
                     <p>
                         Manage academics, build career-ready skills,
                         and discover opportunities that move you closer
-                        to your goals—all in one place.
+                        to your goalsâ€”all in one place.
                     </p>
                 </div>
 

@@ -1,4 +1,4 @@
-﻿
+
 import React from "react";
 import { Link } from "react-router-dom";
 import "./Footer.css";
@@ -52,7 +52,7 @@ export default function Footer() {
             <div className="pf__student-glow"></div>
 
             <img
-              src="/public/buddy-student-wave.png"
+              src="/buddy-student-wave.png"
               alt="A student waving hello"
               className="pf__student-image"
               loading="lazy"
