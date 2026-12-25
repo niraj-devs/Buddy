@@ -36,7 +36,7 @@ public class Topic {
     )
     private Unit unit;
 
-    @Column(nullable = false, length = 200)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String title;
 
     @Column(columnDefinition = "TEXT")
@@ -71,3 +71,4 @@ public class Topic {
         updatedAt = LocalDateTime.now();
     }
 }
+

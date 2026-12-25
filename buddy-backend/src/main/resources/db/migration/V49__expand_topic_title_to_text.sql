@@ -1,0 +1,2 @@
+ALTER TABLE topics
+    MODIFY COLUMN title TEXT NOT NULL;

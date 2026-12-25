@@ -5,6 +5,11 @@ spring:
   application:
     name: buddy-backend
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   datasource:
     url: jdbc:mysql://localhost:3306/buddy_db
     username: ${DB_USERNAME}
