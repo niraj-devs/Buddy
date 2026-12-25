@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record AdminTopicRequest(
     @NotNull @Positive Long unitId,
-    @NotBlank @Size(max = 200) String title,
+    @NotBlank @Size(max = 5000) String title,
     String description,
     @NotNull Short sequenceNumber
 ) {}
