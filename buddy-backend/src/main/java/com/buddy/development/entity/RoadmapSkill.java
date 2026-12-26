@@ -45,6 +45,10 @@ public class RoadmapSkill {
     @Column(name = "sequence_order", nullable = false)
     private Integer sequenceOrder;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "stage", nullable = false, length = 20)
+    private RoadmapStage stage = RoadmapStage.BEGINNER;
+
     @Column(name = "is_core", nullable = false)
     private boolean core = true;
 

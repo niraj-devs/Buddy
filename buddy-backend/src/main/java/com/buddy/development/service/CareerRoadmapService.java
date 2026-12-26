@@ -5,13 +5,19 @@ import com.buddy.auth.repository.UserRepository;
 import com.buddy.development.dto.CareerPathResponse;
 import com.buddy.development.dto.RoadmapResponse;
 import com.buddy.development.dto.RoadmapSkillResponse;
+import com.buddy.development.dto.RoadmapProjectResponse;
+import com.buddy.development.dto.RoadmapResourceResponse;
 import com.buddy.development.entity.CareerPath;
 import com.buddy.development.entity.Roadmap;
 import com.buddy.development.entity.RoadmapSkill;
+import com.buddy.development.entity.RoadmapProject;
+import com.buddy.development.entity.RoadmapResource;
 import com.buddy.development.entity.StudentSkill;
 import com.buddy.development.repository.CareerPathRepository;
 import com.buddy.development.repository.RoadmapRepository;
 import com.buddy.development.repository.RoadmapSkillRepository;
+import com.buddy.development.repository.RoadmapProjectRepository;
+import com.buddy.development.repository.RoadmapResourceRepository;
 import com.buddy.development.repository.StudentSkillRepository;
 import com.buddy.student.entity.Student;
 import com.buddy.student.repository.StudentRepository;
@@ -31,6 +37,8 @@ public class CareerRoadmapService {
     private final CareerPathRepository careerPathRepository;
     private final RoadmapRepository roadmapRepository;
     private final RoadmapSkillRepository roadmapSkillRepository;
+    private final RoadmapProjectRepository roadmapProjectRepository;
+    private final RoadmapResourceRepository roadmapResourceRepository;
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
     private final StudentSkillRepository studentSkillRepository;
@@ -41,6 +49,8 @@ public class CareerRoadmapService {
             CareerPathRepository careerPathRepository,
             RoadmapRepository roadmapRepository,
             RoadmapSkillRepository roadmapSkillRepository,
+            RoadmapProjectRepository roadmapProjectRepository,
+            RoadmapResourceRepository roadmapResourceRepository,
             UserRepository userRepository,
             StudentRepository studentRepository,
             StudentSkillRepository studentSkillRepository,
@@ -50,6 +60,8 @@ public class CareerRoadmapService {
         this.careerPathRepository = careerPathRepository;
         this.roadmapRepository = roadmapRepository;
         this.roadmapSkillRepository = roadmapSkillRepository;
+        this.roadmapProjectRepository = roadmapProjectRepository;
+        this.roadmapResourceRepository = roadmapResourceRepository;
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.studentSkillRepository = studentSkillRepository;
@@ -174,6 +186,65 @@ public class CareerRoadmapService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<RoadmapProjectResponse> getPersonalizedRoadmapProjects(
+            Long roadmapId, String email
+    ) {
+        Roadmap roadmap = findActiveRoadmap(roadmapId);
+        Student student = findStudentByEmail(email);
+
+        if (student.getCareerPath() == null
+                || !roadmap.getCareerPath().getId()
+                .equals(student.getCareerPath().getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Roadmap not found");
+        }
+
+        return roadmapProjectRepository
+                .findByRoadmapIdOrderBySequenceOrderAsc(roadmapId)
+                .stream()
+                .map(project -> new RoadmapProjectResponse(
+                        project.getId(),
+                        project.getTitle(),
+                        project.getDescription(),
+                        project.getStage().name(),
+                        project.getSequenceOrder(),
+                        project.getExpectedOutcome()
+                ))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<RoadmapResourceResponse> getPersonalizedRoadmapResources(
+            Long roadmapSkillId, String email
+    ) {
+        RoadmapSkill roadmapSkill = roadmapSkillRepository.findById(roadmapSkillId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Roadmap skill not found"));
+
+        Roadmap roadmap = findActiveRoadmap(
+                roadmapSkill.getRoadmap().getId());
+        Student student = findStudentByEmail(email);
+
+        if (student.getCareerPath() == null
+                || !roadmap.getCareerPath().getId()
+                .equals(student.getCareerPath().getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Roadmap skill not found");
+        }
+
+        return roadmapResourceRepository
+                .findByRoadmapSkillIdOrderBySequenceOrderAsc(roadmapSkillId)
+                .stream()
+                .map(resource -> new RoadmapResourceResponse(
+                        resource.getId(),
+                        resource.getTitle(),
+                        resource.getUrl(),
+                        resource.getResourceType(),
+                        resource.getSequenceOrder()
+                ))
+                .toList();
+    }
     private Student findStudentByEmail(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -208,6 +279,7 @@ public class CareerRoadmapService {
                 item.getSkill().getCategory(),
                 item.getSkill().getDescription(),
                 item.getSequenceOrder(),
+                item.getStage().name(),
                 item.isCore(),
                 unlocked,
                 unmetPrerequisites,

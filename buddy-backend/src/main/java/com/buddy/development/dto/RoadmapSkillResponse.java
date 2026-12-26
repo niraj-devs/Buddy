@@ -9,6 +9,7 @@ public record RoadmapSkillResponse(
         String category,
         String description,
         Integer sequenceOrder,
+        String stage,
         boolean core,
         boolean unlocked,
         List<String> unmetPrerequisites,
