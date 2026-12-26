@@ -69,8 +69,7 @@ class SkillUnlockServiceTest {
                 .thenReturn(Collections.emptyList());
         when(topicSkillMappingRepository.findAll())
                 .thenReturn(Collections.emptyList());
-        when(roadmapRepository.findAll())
-                .thenReturn(Collections.emptyList());
+
     }
 
     @Test
@@ -126,6 +125,55 @@ class SkillUnlockServiceTest {
         assertFalse(skillUnlockService.isSkillUnlocked("student@example.com", 1L));
     }
 
+    @Test
+    void getSkillUnlockStatusShouldUseSelectedRoadmapSequence() {
+        CareerPath assignedPath = new CareerPath();
+        assignedPath.setId(1L);
+
+        CareerPath selectedPath = new CareerPath();
+        selectedPath.setId(2L);
+
+        Student assignedStudent = student();
+        assignedStudent.setCareerPath(assignedPath);
+
+        Skill previousSkill = skill(10L, "Python");
+        Skill targetSkill = skill(11L, "Django");
+
+        Roadmap roadmap = new Roadmap();
+        roadmap.setId(200L);
+        roadmap.setCareerPath(selectedPath);
+        roadmap.setActive(true);
+
+        RoadmapSkill first = new RoadmapSkill();
+        first.setRoadmap(roadmap);
+        first.setSkill(previousSkill);
+        first.setSequenceOrder(1);
+
+        RoadmapSkill second = new RoadmapSkill();
+        second.setRoadmap(roadmap);
+        second.setSkill(targetSkill);
+        second.setSequenceOrder(2);
+
+        stubStudentAndProgress();
+
+        when(studentRepository.findByUserId(1L))
+                .thenReturn(Optional.of(assignedStudent));
+        when(roadmapRepository.findById(200L))
+                .thenReturn(Optional.of(roadmap));
+        when(roadmapSkillRepository.findByRoadmapIdOrderBySequenceOrder(200L))
+                .thenReturn(java.util.List.of(first, second));
+        when(skillRepository.findById(11L))
+                .thenReturn(Optional.of(targetSkill));
+        when(prerequisiteRepository.findBySkillId(11L))
+                .thenReturn(Collections.emptyList());
+
+        SkillUnlockResponse response =
+                skillUnlockService.getSkillUnlockStatus(
+                        "student@example.com", 200L, 11L);
+
+        assertFalse(response.unlocked());
+        assertTrue(response.unmetPrerequisites().contains("Python"));
+    }
     @Test
     void getSkillUnlockStatusShouldReturnNotFoundWhenSkillDoesNotExist() {
         when(userRepository.findByEmail("student@example.com"))

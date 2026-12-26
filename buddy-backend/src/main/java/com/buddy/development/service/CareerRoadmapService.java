@@ -121,11 +121,6 @@ public class CareerRoadmapService {
         Roadmap roadmap = findActiveRoadmap(roadmapId);
         Student student = findStudentByEmail(email);
 
-        if (!roadmap.getCareerPath().getId()
-                .equals(student.getCareerPath().getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Roadmap not found");
-        }
 
         List<RoadmapSkill> roadmapSkills =
                 roadmapSkillRepository.findByRoadmapIdOrderBySequenceOrder(
@@ -171,7 +166,7 @@ public class CareerRoadmapService {
 
                     var unlockStatus =
                             skillUnlockService.getSkillUnlockStatus(
-                                    email, skillId);
+                                    email, roadmapId, skillId);
 
                     return toResponse(
                             item,
@@ -193,12 +188,6 @@ public class CareerRoadmapService {
         Roadmap roadmap = findActiveRoadmap(roadmapId);
         Student student = findStudentByEmail(email);
 
-        if (student.getCareerPath() == null
-                || !roadmap.getCareerPath().getId()
-                .equals(student.getCareerPath().getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Roadmap not found");
-        }
 
         return roadmapProjectRepository
                 .findByRoadmapIdOrderBySequenceOrderAsc(roadmapId)
@@ -226,12 +215,6 @@ public class CareerRoadmapService {
                 roadmapSkill.getRoadmap().getId());
         Student student = findStudentByEmail(email);
 
-        if (student.getCareerPath() == null
-                || !roadmap.getCareerPath().getId()
-                .equals(student.getCareerPath().getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Roadmap skill not found");
-        }
 
         return roadmapResourceRepository
                 .findByRoadmapSkillIdOrderBySequenceOrderAsc(roadmapSkillId)

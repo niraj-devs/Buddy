@@ -202,13 +202,6 @@ public class StudentSkillService {
                         "Roadmap not found"
                 ));
 
-        if (!roadmap.getCareerPath().getId()
-                .equals(student.getCareerPath().getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Roadmap not found"
-            );
-        }
 
         List<RoadmapSkill> roadmapSkills =
                 roadmapSkillRepository

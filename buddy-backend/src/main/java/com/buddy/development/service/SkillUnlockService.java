@@ -73,18 +73,36 @@ public class SkillUnlockService {
             Long skillId
     ) {
         Student student = findStudentByEmail(email);
-        return calculateUnlockStatus(student, skillId);
+        return calculateUnlockStatus(
+                student, skillId, findAssignedRoadmap(student));
+    }
+
+    @Transactional(readOnly = true)
+    public SkillUnlockResponse getSkillUnlockStatus(
+            String email,
+            Long roadmapId,
+            Long skillId
+    ) {
+        Student student = findStudentByEmail(email);
+        Roadmap roadmap = roadmapRepository.findById(roadmapId)
+                .filter(Roadmap::isActive)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Roadmap not found"));
+
+        return calculateUnlockStatus(student, skillId, roadmap);
     }
 
     @Transactional(readOnly = true)
     public boolean isSkillUnlocked(String email, Long skillId) {
         Student student = findStudentByEmail(email);
-        return calculateUnlockStatus(student, skillId).unlocked();
+        return calculateUnlockStatus(
+                student, skillId, findAssignedRoadmap(student)).unlocked();
     }
 
     private SkillUnlockResponse calculateUnlockStatus(
             Student student,
-            Long skillId
+            Long skillId,
+            Roadmap roadmap
     ) {
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -114,14 +132,6 @@ public class SkillUnlockService {
                 unmetPrerequisites.add(prerequisiteSkill.getName());
             }
         }
-
-        Roadmap roadmap = roadmapRepository.findAll()
-                .stream()
-                .filter(Roadmap::isActive)
-                .filter(candidate -> candidate.getCareerPath().getId()
-                        .equals(student.getCareerPath().getId()))
-                .findFirst()
-                .orElse(null);
 
         if (roadmap != null) {
             List<RoadmapSkill> roadmapSkills =
@@ -157,6 +167,21 @@ public class SkillUnlockService {
                 unmetPrerequisites.isEmpty(),
                 unmetPrerequisites
         );
+    }
+
+    private Roadmap findAssignedRoadmap(Student student) {
+        if (student.getCareerPath() == null) {
+            return null;
+        }
+
+        return roadmapRepository.findAll()
+                .stream()
+                .filter(Roadmap::isActive)
+                .filter(candidate -> candidate.getCareerPath() != null
+                        && candidate.getCareerPath().getId()
+                        .equals(student.getCareerPath().getId()))
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean isSkillCompleted(
