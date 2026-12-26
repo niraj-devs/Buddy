@@ -89,3 +89,11 @@ export function updateSkillProgress(skillId, progressPercentage) {
         body: JSON.stringify({ progressPercentage }),
     })
 }
+
+export function getMyRoadmapResources(roadmapSkillId, signal) {
+    return apiRequest(`${BASE_URL}/roadmap-skills/${roadmapSkillId}/resources/me`, { signal })
+}
+
+export function getMyRoadmapProjects(roadmapId, signal) {
+    return apiRequest(`${BASE_URL}/roadmaps/${roadmapId}/projects/me`, { signal })
+}

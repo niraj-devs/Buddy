@@ -7,13 +7,18 @@ import {
     updateSkillProgress,
     submitSkillEvidence,
     getSkillEvidence,
+    getMyRoadmapResources,
+    getMyRoadmapProjects,
 } from '../services/careerRoadmapService'
+import { getMyProfile } from '../services/authService'
 import './CareerRoadmaps.css'
 
 function CareerRoadmaps() {
     const [careerPaths, setCareerPaths] = useState([])
     const [roadmaps, setRoadmaps] = useState([])
     const [skills, setSkills] = useState([])
+    const [skillResources, setSkillResources] = useState({})
+    const [projects, setProjects] = useState([])
     const [selectedPath, setSelectedPath] = useState('')
     const [selectedRoadmap, setSelectedRoadmap] = useState('')
     const [progress, setProgress] = useState(null)
@@ -33,14 +38,23 @@ function CareerRoadmaps() {
     useEffect(() => {
         const controller = new AbortController()
 
-        getCareerPaths(controller.signal)
-            .then(paths => {
+        Promise.all([
+            getCareerPaths(controller.signal),
+            getMyProfile().catch(() => null),
+        ])
+            .then(([paths, profile]) => {
                 if (controller.signal.aborted) return
 
                 setCareerPaths(paths)
 
                 if (paths.length > 0) {
-                    setSelectedPath(String(paths[0].id))
+                    const assignedPath = paths.find(
+                        path =>
+                            path.name?.trim().toLowerCase() ===
+                            profile?.careerPathName?.trim().toLowerCase()
+                    )
+
+                    setSelectedPath(String((assignedPath || paths[0]).id))
                 }
             })
             .catch(err => {
@@ -91,6 +105,8 @@ function CareerRoadmaps() {
         const controller = new AbortController()
 
         setSkills([])
+        setSkillResources({})
+        setProjects([])
         setProgress(null)
         setError('')
         setLoading(true)
@@ -98,16 +114,36 @@ function CareerRoadmaps() {
         Promise.all([
             getRoadmapSkills(selectedRoadmap, controller.signal),
             getRoadmapProgress(selectedRoadmap, controller.signal),
+            getMyRoadmapProjects(selectedRoadmap, controller.signal).catch(() => []),
         ])
-            .then(([roadmapSkills, roadmapProgress]) => {
+            .then(async ([roadmapSkills, roadmapProgress, roadmapProjects]) => {
                 if (controller.signal.aborted) return
 
-                setSkills(
-                    [...roadmapSkills].sort(
-                        (a, b) => a.sequenceOrder - b.sequenceOrder
-                    )
+                const orderedSkills = [...roadmapSkills].sort(
+                    (a, b) => a.sequenceOrder - b.sequenceOrder
                 )
+
+                setSkills(orderedSkills)
                 setProgress(roadmapProgress)
+                setProjects(roadmapProjects || [])
+
+                const resourceResults = await Promise.all(
+                    orderedSkills.map(async skill => {
+                        try {
+                            const resources = await getMyRoadmapResources(
+                                skill.roadmapSkillId,
+                                controller.signal
+                            )
+                            return [skill.roadmapSkillId, resources || []]
+                        } catch {
+                            return [skill.roadmapSkillId, []]
+                        }
+                    })
+                )
+
+                if (!controller.signal.aborted) {
+                    setSkillResources(Object.fromEntries(resourceResults))
+                }
             })
             .catch(err => {
                 if (!controller.signal.aborted) setError(err.message)
@@ -311,6 +347,9 @@ function CareerRoadmaps() {
                                                 <span className="roadmap-meta-category">
                                                     {skill.category || 'General'}
                                                 </span>
+                                                <span className={`roadmap-meta-stage ${(skill.stage || 'BEGINNER').toLowerCase()}`}>
+                                                    {(skill.stage || 'BEGINNER').replaceAll('_', ' ')}
+                                                </span>
                                                 <span className={`roadmap-meta-status ${!skill.unlocked ? 'locked' : Number(skill.academicProgressPercentage || 0) >= 100 ? 'academic-complete' : (skill.status || 'NOT_STARTED').toLowerCase()}`}>
                                                     {!skill.unlocked ? 'LOCKED' : Number(skill.academicProgressPercentage || 0) >= 100 ? 'ACADEMIC COMPLETE' : (skill.status || 'NOT_STARTED').replaceAll('_', ' ')}
                                                 </span>
@@ -460,11 +499,59 @@ function CareerRoadmaps() {
                                                     }
                                                 </p>
                                             )}
+
+                                            {(skillResources[skill.roadmapSkillId] || []).length > 0 && (
+                                                <div className="roadmap-skill-resources">
+                                                    <h4>Learning resources</h4>
+                                                    <ul>
+                                                        {skillResources[skill.roadmapSkillId].map(resource => (
+                                                            <li key={resource.id}>
+                                                                <a href={resource.url} target="_blank" rel="noopener noreferrer">
+                                                                    {resource.title}
+                                                                </a>
+                                                                {resource.resourceType && (
+                                                                    <span>{resource.resourceType.replaceAll('_', ' ')}</span>
+                                                                )}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            )}
                                         </div>
 
                                         <span className={`roadmap-access ${skill.unlocked ? 'unlocked' : 'locked'}`}>
                                             {skill.unlocked ? 'Unlocked' : 'Locked'}
                                         </span>
+                                    </article>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="roadmap-projects-section">
+                        <div className="roadmap-section-heading">
+                            <h2>Practical projects</h2>
+                            <p>Apply your learning by building projects at each stage.</p>
+                        </div>
+
+                        {projects.length === 0 ? (
+                            <p className="roadmap-notice">No projects have been added to this roadmap yet.</p>
+                        ) : (
+                            <div className="roadmap-project-list">
+                                {projects.map(project => (
+                                    <article key={project.id} className="roadmap-project-card">
+                                        <div className="roadmap-project-title">
+                                            <h3>{project.title}</h3>
+                                            {project.stage && (
+                                                <span>{project.stage.replaceAll('_', ' ')}</span>
+                                            )}
+                                        </div>
+                                        <p>{project.description}</p>
+                                        {project.expectedOutcome && (
+                                            <p className="roadmap-project-outcome">
+                                                <strong>Expected outcome:</strong> {project.expectedOutcome}
+                                            </p>
+                                        )}
                                     </article>
                                 ))}
                             </div>
@@ -477,4 +564,3 @@ function CareerRoadmaps() {
 }
 
 export default CareerRoadmaps
-

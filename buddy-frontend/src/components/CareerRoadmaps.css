@@ -496,3 +496,126 @@
     background: #e3f2e5;
     color: #28613b;
 }
+
+/* Roadmap stages */
+.roadmap-meta-stage {
+    background: #e8edf8;
+    color: #394d80;
+}
+
+.roadmap-meta-stage.beginner {
+    background: #e8f3e9;
+    color: #28633b;
+}
+
+.roadmap-meta-stage.intermediate {
+    background: #fff0d8;
+    color: #86551d;
+}
+
+.roadmap-meta-stage.advanced {
+    background: #f2e8f5;
+    color: #70417d;
+}
+
+/* Skill learning resources */
+.roadmap-skill-resources {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid var(--roadmap-border, #e8dfd2);
+    border-radius: 10px;
+    background: #fffaf3;
+}
+
+.roadmap-skill-resources h4 {
+    margin: 0 0 12px;
+    color: var(--roadmap-ink);
+    font-size: 14px;
+}
+
+.roadmap-skill-resources ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.roadmap-skill-resources li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.roadmap-skill-resources a {
+    color: var(--roadmap-brown);
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.roadmap-skill-resources a:hover {
+    text-decoration: underline;
+}
+
+.roadmap-skill-resources li > span {
+    color: #786957;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+/* Practical roadmap projects */
+.roadmap-projects-section {
+    margin-top: 36px;
+}
+
+.roadmap-project-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+}
+
+.roadmap-project-card {
+    padding: 20px;
+    border: 1px solid var(--roadmap-border, #e8dfd2);
+    border-radius: 12px;
+    background: #fffaf3;
+}
+
+.roadmap-project-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.roadmap-project-title h3 {
+    margin: 0;
+    color: var(--roadmap-ink);
+    font-size: 16px;
+}
+
+.roadmap-project-title span {
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #e8edf8;
+    color: #394d80;
+    font-size: 10px;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.roadmap-project-card > p {
+    color: var(--roadmap-brown);
+    line-height: 1.6;
+}
+
+.roadmap-project-card .roadmap-project-outcome {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--roadmap-border, #e8dfd2);
+    font-size: 13px;
+}
