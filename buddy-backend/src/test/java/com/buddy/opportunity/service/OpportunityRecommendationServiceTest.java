@@ -170,6 +170,9 @@ class OpportunityRecommendationServiceTest {
                 null,
                 true,
                 null,
+                null,
+                null,
+                null,
                 null
         );
     }

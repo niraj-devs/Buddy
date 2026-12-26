@@ -122,6 +122,18 @@ public class OpportunityService {
                 : value.trim().toUpperCase();
     }
 
+    @Transactional(readOnly = true)
+    public List<OpportunityResponse> getActiveOpportunitiesBySource(
+            String source
+    ) {
+        String normalizedSource = normalize(source);
+        return opportunityRepository
+                .findBySourceAndActiveTrue(normalizedSource)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
     private OpportunityResponse mapToResponse(Opportunity opportunity) {
         return new OpportunityResponse(
                 opportunity.getId(),
@@ -137,7 +149,10 @@ public class OpportunityService {
                 opportunity.getDeadline(),
                 opportunity.isActive(),
                 opportunity.getCreatedAt(),
-                opportunity.getUpdatedAt()
+                opportunity.getUpdatedAt(),
+                opportunity.getSource(),
+                opportunity.getSourceId(),
+                opportunity.getLastRefreshedAt()
         );
     }
 }

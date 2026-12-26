@@ -41,6 +41,7 @@ public class OpportunityController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String location,
             @RequestParam(required = false) String workMode,
+            @RequestParam(required = false) String source,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             LocalDateTime deadlineFrom,
@@ -49,6 +50,9 @@ public class OpportunityController {
             LocalDateTime deadlineTo,
             @RequestParam(required = false) Long skillId
     ) {
+        if (source != null && !source.isBlank()) {
+            return opportunityService.getActiveOpportunitiesBySource(source);
+        }
         return opportunityService.searchActiveOpportunities(
                 type,
                 location,

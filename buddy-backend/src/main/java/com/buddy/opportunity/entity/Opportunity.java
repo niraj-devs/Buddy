@@ -58,6 +58,15 @@ public class Opportunity {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "source", length = 50)
+    private String source;
+
+    @Column(name = "source_id", length = 100)
+    private String sourceId;
+
+    @Column(name = "last_refreshed_at")
+    private LocalDateTime lastRefreshedAt;
+
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();

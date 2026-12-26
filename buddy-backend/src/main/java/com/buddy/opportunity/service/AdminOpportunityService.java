@@ -160,7 +160,10 @@ public class AdminOpportunityService {
                 opportunity.getDeadline(),
                 opportunity.isActive(),
                 opportunity.getCreatedAt(),
-                opportunity.getUpdatedAt()
+                opportunity.getUpdatedAt(),
+                opportunity.getSource(),
+                opportunity.getSourceId(),
+                opportunity.getLastRefreshedAt()
         );
     }
 }

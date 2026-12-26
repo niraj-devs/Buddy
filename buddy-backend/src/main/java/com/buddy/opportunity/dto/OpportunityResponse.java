@@ -17,6 +17,9 @@ public record OpportunityResponse(
         LocalDateTime deadline,
         boolean active,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        String source,
+        String sourceId,
+        LocalDateTime lastRefreshedAt
 ) {
 }

@@ -21,6 +21,14 @@ public interface OpportunityRepository
             String organization
     );
 
+    boolean existsBySourceAndSourceId(String source, String sourceId);
+
+    List<Opportunity> findBySource(String source);
+
+    List<Opportunity> findBySourceAndActiveTrue(String source);
+
+    List<Opportunity> findBySourceAndSourceId(String source, String sourceId);
+
     @Query("""
             SELECT o
             FROM Opportunity o
