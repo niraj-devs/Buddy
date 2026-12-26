@@ -5,6 +5,7 @@ import java.util.List;
 
 public record RoadmapSkillResponse(
         Long skillId,
+        Long roadmapSkillId,
         String name,
         String category,
         String description,

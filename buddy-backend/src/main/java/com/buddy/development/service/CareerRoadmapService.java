@@ -275,6 +275,7 @@ public class CareerRoadmapService {
     ) {
         return new RoadmapSkillResponse(
                 item.getSkill().getId(),
+                item.getId(),
                 item.getSkill().getName(),
                 item.getSkill().getCategory(),
                 item.getSkill().getDescription(),
