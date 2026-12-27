@@ -7,6 +7,8 @@ import {
     updateAdminOpportunity,
     updateAdminOpportunityStatus,
     replaceAdminOpportunitySkills,
+    syncArbeitnow,
+    syncRemotive,
 } from '../services/adminOpportunityService'
 import './AdminOpportunityManagement.css'
 
@@ -42,6 +44,7 @@ function AdminOpportunityManagement() {
     const [form, setForm] = useState(emptyForm)
     const [selectedSkills, setSelectedSkills] = useState({})
     const [search, setSearch] = useState('')
+    const [syncing, setSyncing] = useState(false)
 
     const loadData = useCallback(async () => {
         setLoading(true)
@@ -211,6 +214,23 @@ function AdminOpportunityManagement() {
         }
     }
 
+
+    const syncProvider = async (provider) => {
+        setError('')
+        setNotice('')
+        setSyncing(true)
+        try {
+            const result = provider === 'ARBEITNOW'
+                ? await syncArbeitnow()
+                : await syncRemotive()
+            setNotice(`${provider}: fetched ${result.fetched}, inserted ${result.inserted}, updated ${result.updated}.`)
+            await loadData()
+        } catch (e) {
+            setError(e.message || `${provider} sync failed.`)
+        } finally {
+            setSyncing(false)
+        }
+    }
     const filteredOpportunities = opportunities.filter(opportunity => {
         const query = search.trim().toLowerCase()
 
@@ -230,6 +250,16 @@ function AdminOpportunityManagement() {
                     </span>
                     <h1>Opportunities</h1>
                     <p>Manage internships, jobs, hackathons and skill requirements.</p>
+                </div>
+                <div className="admin-opportunities-actions">
+                    <button type="button" className="admin-opportunities-primary"
+                        onClick={() => syncProvider('ARBEITNOW')} disabled={syncing}>
+                        {syncing ? 'Syncing...' : 'Sync Arbeitnow'}
+                    </button>
+                    <button type="button" className="admin-opportunities-cancel" disabled
+                        title="Pending provider permission">
+                        Remotive (pending permission)
+                    </button>
                 </div>
                 <button
                     type="button"
@@ -467,7 +497,7 @@ function AdminOpportunityManagement() {
 
             {editing === null && opportunities.length > 0 && (
                 <p className="admin-opportunities-hint">
-                    Select “Create opportunity” to add a new listing, or choose Edit on an existing record.
+                    Select "Create opportunity" to add a new opportunity.
                 </p>
             )}
         </main>

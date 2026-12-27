@@ -80,3 +80,8 @@ export const getAdminSkills = async () => {
 
     return data
 }
+export const syncArbeitnow = () =>
+    adminOpportunityRequest('/sync/arbeitnow', { method: 'POST' })
+
+export const syncRemotive = () =>
+    adminOpportunityRequest('/sync/remotive', { method: 'POST' })
