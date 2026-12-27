@@ -3,9 +3,10 @@ FROM maven:3.9.16-eclipse-temurin-25 AS builder
 WORKDIR /app
 
 COPY pom.xml ./
+COPY .mvn/settings.xml .mvn/settings.xml
 COPY src/ src/
 
-RUN mvn -B -DskipTests package
+RUN mvn -s .mvn/settings.xml -B -DskipTests package
 
 FROM eclipse-temurin:25-jre
 
