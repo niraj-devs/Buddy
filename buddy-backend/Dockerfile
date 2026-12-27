@@ -1,15 +1,11 @@
-FROM eclipse-temurin:25-jdk AS builder
+FROM maven:3.9.16-eclipse-temurin-25 AS builder
 
 WORKDIR /app
 
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-
-RUN chmod +x mvnw
-
+COPY pom.xml ./
 COPY src/ src/
 
-RUN ./mvnw -B -DskipTests package
+RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:25-jre
 
