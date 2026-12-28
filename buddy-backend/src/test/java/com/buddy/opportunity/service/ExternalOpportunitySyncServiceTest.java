@@ -23,6 +23,8 @@ class ExternalOpportunitySyncServiceTest {
                 false, "https://remotive.com", Duration.ofSeconds(10), 4);
 
         var service = new ExternalOpportunitySyncService(
+                mock(HimalayasApiClient.class),
+                mock(HimalayasAdapter.class),
                 arbeitnowClient, arbeitnowAdapter,
                 remotiveClient, remotiveAdapter,
                 properties, persistence);

@@ -2,6 +2,7 @@ package com.buddy.opportunity.repository;
 
 import com.buddy.opportunity.entity.Opportunity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,6 +29,19 @@ public interface OpportunityRepository
     List<Opportunity> findBySourceAndActiveTrue(String source);
 
     List<Opportunity> findBySourceAndSourceId(String source, String sourceId);
+    @Modifying
+    @Query("""
+            UPDATE Opportunity o
+            SET o.active = false
+            WHERE o.source = :source
+              AND o.active = true
+              AND o.deadline IS NOT NULL
+              AND o.deadline < :now
+            """)
+    int deactivateExpiredBySource(
+            @Param("source") String source,
+            @Param("now") LocalDateTime now
+    );
 
     @Query("""
             SELECT o

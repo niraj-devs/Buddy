@@ -6,6 +6,7 @@ import com.buddy.opportunity.service.external.ArbeitnowApiException;
 import com.buddy.opportunity.service.external.RemotiveApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -16,6 +17,18 @@ public class ExternalOpportunitySyncController {
 
     public ExternalOpportunitySyncController(ExternalOpportunitySyncService syncService) {
         this.syncService = syncService;
+    }
+
+    @PostMapping("/himalayas")
+    public SyncResult syncHimalayas() {
+        try {
+            return syncService.syncHimalayas();
+        } catch (RestClientException | IllegalStateException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Himalayas API synchronization failed",
+                    exception);
+        }
     }
 
     @PostMapping("/arbeitnow")

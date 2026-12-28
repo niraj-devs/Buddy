@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Service
@@ -27,6 +28,7 @@ public class ExternalOpportunityPersistenceService {
         int inserted = 0;
         int updated = 0;
         LocalDateTime refreshedAt = LocalDateTime.now();
+        LocalDateTime utcNow = LocalDateTime.now(ZoneOffset.UTC);
 
         for (Opportunity candidate : incoming) {
             List<Opportunity> matches = repository.findBySourceAndSourceId(
@@ -46,6 +48,9 @@ public class ExternalOpportunityPersistenceService {
                 target.setLocation(candidate.getLocation());
                 target.setWorkMode(candidate.getWorkMode());
                 target.setApplicationUrl(candidate.getApplicationUrl());
+                if ("HIMALAYAS".equals(source)) {
+                    target.setDeadline(candidate.getDeadline());
+                }
                 updated++;
             }
 
@@ -53,6 +58,10 @@ public class ExternalOpportunityPersistenceService {
             target.setSourceId(candidate.getSourceId());
             target.setLastRefreshedAt(refreshedAt);
             repository.save(target);
+        }
+
+        if ("HIMALAYAS".equals(source)) {
+            repository.deactivateExpiredBySource(source, utcNow);
         }
 
         return new SyncResult(source, fetched, inserted, updated);

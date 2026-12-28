@@ -16,6 +16,8 @@ public class ExternalOpportunitySyncService {
     private static final Logger log =
             LoggerFactory.getLogger(ExternalOpportunitySyncService.class);
 
+    private final HimalayasApiClient himalayasClient;
+    private final HimalayasAdapter himalayasAdapter;
     private final ArbeitnowApiClient arbeitnowClient;
     private final ArbeitnowAdapter arbeitnowAdapter;
     private final RemotiveApiClient remotiveClient;
@@ -24,18 +26,29 @@ public class ExternalOpportunitySyncService {
     private final ExternalOpportunityPersistenceService persistence;
 
     public ExternalOpportunitySyncService(
+            HimalayasApiClient himalayasClient,
+            HimalayasAdapter himalayasAdapter,
             ArbeitnowApiClient arbeitnowClient,
             ArbeitnowAdapter arbeitnowAdapter,
             RemotiveApiClient remotiveClient,
             RemotiveAdapter remotiveAdapter,
             RemotiveSyncProperties remotiveProperties,
             ExternalOpportunityPersistenceService persistence) {
+        this.himalayasClient = himalayasClient;
+        this.himalayasAdapter = himalayasAdapter;
         this.arbeitnowClient = arbeitnowClient;
         this.arbeitnowAdapter = arbeitnowAdapter;
         this.remotiveClient = remotiveClient;
         this.remotiveAdapter = remotiveAdapter;
         this.remotiveProperties = remotiveProperties;
         this.persistence = persistence;
+    }
+
+    public ExternalOpportunityPersistenceService.SyncResult syncHimalayas() {
+        var jobs = himalayasClient.fetchAllJobs();
+        List<Opportunity> opportunities =
+                mapValid(jobs, himalayasAdapter::mapToOpportunity, "HIMALAYAS");
+        return persistence.persist("HIMALAYAS", opportunities, jobs.size());
     }
 
     public ExternalOpportunityPersistenceService.SyncResult syncArbeitnow()
