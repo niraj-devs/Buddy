@@ -204,6 +204,20 @@ function OpportunityDetails({ opportunityId, onClose }) {
                             )}
                         </div>
 
+                        {opportunity.source === 'HIMALAYAS'
+                            && typeof opportunity.sourceId === 'string'
+                            && /^https:\/\/(www\.)?himalayas\.app\//i.test(opportunity.sourceId) && (
+                                <p className="opportunity-source">
+                                    Source: <a
+                                        href={opportunity.sourceId}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        View this job on Himalayas
+                                    </a>
+                                </p>
+                            )}
+
                         {opportunity.applicationUrl && (
                             <a
                                 className="opportunity-apply"

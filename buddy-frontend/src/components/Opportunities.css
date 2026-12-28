@@ -701,3 +701,7 @@
         animation: none;
     }
 }
+
+.opportunity-source { margin: 18px 0 0; color: var(--opp-muted); font-size: 13px; }
+.opportunity-source a { color: var(--opp-terracotta); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.opportunity-source a:hover { color: var(--opp-espresso); }
