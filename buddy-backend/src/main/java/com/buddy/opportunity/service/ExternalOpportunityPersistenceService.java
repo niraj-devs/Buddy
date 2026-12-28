@@ -20,11 +20,18 @@ public class ExternalOpportunityPersistenceService {
 
     @Transactional
     public SyncResult persist(String source, List<Opportunity> incoming) {
-        return persist(source, incoming, incoming.size());
+        return persist(source, incoming, incoming.size(), true);
     }
 
     @Transactional
     public SyncResult persist(String source, List<Opportunity> incoming, int fetched) {
+        return persist(source, incoming, fetched, true);
+    }
+
+    @Transactional
+    public SyncResult persist(
+            String source, List<Opportunity> incoming, int fetched, boolean syncComplete) {
+
         int inserted = 0;
         int updated = 0;
         LocalDateTime refreshedAt = LocalDateTime.now();
@@ -60,17 +67,12 @@ public class ExternalOpportunityPersistenceService {
             repository.save(target);
         }
 
-        if ("HIMALAYAS".equals(source)) {
+        if ("HIMALAYAS".equals(source) && syncComplete) {
             repository.deactivateExpiredBySource(source, utcNow);
         }
 
         return new SyncResult(source, fetched, inserted, updated);
     }
 
-    public record SyncResult(
-            String source,
-            int fetched,
-            int inserted,
-            int updated
-    ) {}
+    public record SyncResult(String source, int fetched, int inserted, int updated) {}
 }

@@ -24,6 +24,7 @@ public class ExternalOpportunitySyncService {
     private final RemotiveAdapter remotiveAdapter;
     private final RemotiveSyncProperties remotiveProperties;
     private final ExternalOpportunityPersistenceService persistence;
+    private String himalayasCursor;
 
     public ExternalOpportunitySyncService(
             HimalayasApiClient himalayasClient,
@@ -44,11 +45,25 @@ public class ExternalOpportunitySyncService {
         this.persistence = persistence;
     }
 
-    public ExternalOpportunityPersistenceService.SyncResult syncHimalayas() {
-        var jobs = himalayasClient.fetchAllJobs();
+    public synchronized ExternalOpportunityPersistenceService.SyncResult syncHimalayas() {
+        var batch = himalayasClient.fetchBatch(himalayasCursor, 10);
+
         List<Opportunity> opportunities =
-                mapValid(jobs, himalayasAdapter::mapToOpportunity, "HIMALAYAS");
-        return persistence.persist("HIMALAYAS", opportunities, jobs.size());
+                mapValid(batch.jobs(), himalayasAdapter::mapToOpportunity, "HIMALAYAS");
+
+        var result = persistence.persist(
+                "HIMALAYAS",
+                opportunities,
+                batch.jobs().size(),
+                batch.complete()
+        );
+
+        himalayasCursor = batch.nextCursor();
+
+        log.info("Himalayas sync batch completed: fetched={}, inserted={}, updated={}, complete={}",
+                result.fetched(), result.inserted(), result.updated(), batch.complete());
+
+        return result;
     }
 
     public ExternalOpportunityPersistenceService.SyncResult syncArbeitnow()
