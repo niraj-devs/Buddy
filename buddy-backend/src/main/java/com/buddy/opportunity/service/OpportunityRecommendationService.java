@@ -1,175 +1,287 @@
 package com.buddy.opportunity.service;
 
-import com.buddy.opportunity.dto.OpportunityEligibilityResponse;
-import com.buddy.opportunity.dto.OpportunityRecommendationFeedResponse;
-import com.buddy.opportunity.dto.OpportunityRecommendationResponse;
-import com.buddy.opportunity.dto.OpportunityResponse;
-import com.buddy.opportunity.dto.OpportunitySkillMatchResponse;
+import com.buddy.auth.entity.User;
+import com.buddy.auth.repository.UserRepository;
+import com.buddy.student.entity.Student;
+import com.buddy.student.repository.StudentRepository;
+import com.buddy.development.repository.StudentSkillRepository;
+import com.buddy.opportunity.dto.*;
+import com.buddy.opportunity.repository.OpportunityRepository;
+import com.buddy.opportunity.repository.OpportunitySkillRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
+import java.time.LocalDateTime;
+import java.util.*;
 
 @Service
 public class OpportunityRecommendationService {
+
+    private static final int BATCH_SIZE = 100;
+    private static final int MAX_RESULTS = 20;
 
     private static final BigDecimal STRONG_MATCH_THRESHOLD =
             BigDecimal.valueOf(70);
 
     private final OpportunityService opportunityService;
-    private final OpportunityEligibilityService eligibilityService;
-    private final OpportunitySkillMatchService skillMatchService;
+    private final OpportunityRepository opportunityRepository;
+    private final OpportunitySkillRepository opportunitySkillRepository;
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final StudentSkillRepository studentSkillRepository;
 
     public OpportunityRecommendationService(
             OpportunityService opportunityService,
-            OpportunityEligibilityService eligibilityService,
-            OpportunitySkillMatchService skillMatchService
+            OpportunityRepository opportunityRepository,
+            OpportunitySkillRepository opportunitySkillRepository,
+            UserRepository userRepository,
+            StudentRepository studentRepository,
+            StudentSkillRepository studentSkillRepository
     ) {
         this.opportunityService = opportunityService;
-        this.eligibilityService = eligibilityService;
-        this.skillMatchService = skillMatchService;
+        this.opportunityRepository = opportunityRepository;
+        this.opportunitySkillRepository = opportunitySkillRepository;
+        this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
+        this.studentSkillRepository = studentSkillRepository;
     }
 
     @Transactional(readOnly = true)
     public OpportunityRecommendationFeedResponse getRecommendations(
             String email
     ) {
-        List<OpportunityRecommendationResponse> recommendations =
-                new ArrayList<>();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Authenticated user was not found"
+                ));
 
-        List<OpportunityRecommendationResponse> alternatives =
-                new ArrayList<>();
+        Student student = studentRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student profile has not been created"
+                ));
 
-        for (OpportunityResponse opportunity :
-                opportunityService.getActiveOpportunities()) {
+        Set<Long> completedSkillIds = new HashSet<>(
+                studentSkillRepository.findCompletedSkillIdsByStudentId(
+                        student.getId()
+                )
+        );
 
-            OpportunityRecommendationResponse result =
-                    buildRecommendation(email, opportunity);
-
-            if ("RECOMMENDED".equals(result.recommendationStatus())) {
-                recommendations.add(result);
-            } else {
-                alternatives.add(result);
-            }
-        }
-
-        Comparator<OpportunityRecommendationResponse> ranking =
+        Comparator<ScoredCandidate> ranking =
                 Comparator.comparing(
-                        OpportunityRecommendationResponse
-                                ::skillMatchPercentage,
+                        ScoredCandidate::percentage,
                         Comparator.reverseOrder()
                 ).thenComparing(
-                        result -> result.opportunity().title(),
+                        result -> result.candidate().title(),
                         String.CASE_INSENSITIVE_ORDER
                 );
 
-        recommendations.sort(ranking);
-
-        alternatives.sort(
+        Comparator<ScoredCandidate> alternativeRanking =
                 Comparator.comparing(
-                        OpportunityRecommendationResponse::eligible,
+                        ScoredCandidate::eligible,
                         Comparator.reverseOrder()
-                ).thenComparing(ranking)
-        );
+                ).thenComparing(ranking);
 
-        return new OpportunityRecommendationFeedResponse(
-                List.copyOf(recommendations),
-                List.copyOf(alternatives)
-        );
-    }
+        PriorityQueue<ScoredCandidate> recommendations =
+                new PriorityQueue<>(ranking.reversed());
 
-    private OpportunityRecommendationResponse buildRecommendation(
-            String email,
-            OpportunityResponse opportunity
-    ) {
-        OpportunityEligibilityResponse eligibility =
-                eligibilityService.checkEligibility(
-                        email,
-                        opportunity.id()
-                );
+        PriorityQueue<ScoredCandidate> alternatives =
+                new PriorityQueue<>(alternativeRanking.reversed());
 
-        OpportunitySkillMatchResponse skillMatch =
-                skillMatchService.matchSkills(
-                        email,
-                        opportunity.id()
-                );
+        LocalDateTime now = LocalDateTime.now();
 
-        boolean hasRequiredSkills =
-                skillMatch.totalRequiredSkills() > 0;
+        int pageNumber = 0;
+        Page<OpportunityRecommendationCandidate> page;
 
-        String status = determineStatus(
-                eligibility.eligible(),
-                skillMatch.matchPercentage(),
-                hasRequiredSkills
-        );
+        do {
+            page = opportunityRepository.findActiveRecommendationCandidates(
+                    PageRequest.of(pageNumber++, BATCH_SIZE)
+            );
 
-        List<String> reasons = buildReasons(
-                eligibility,
-                skillMatch,
-                hasRequiredSkills
-        );
+            List<OpportunityRecommendationCandidate> candidates =
+                    page.getContent();
 
-        // The score represents skill-match percentage only.
-        // Eligibility is a separate hard requirement for recommendations.
-        BigDecimal score = skillMatch.matchPercentage()
-                .setScale(2, RoundingMode.HALF_UP);
-
-        return new OpportunityRecommendationResponse(
-                opportunity,
-                eligibility.eligible(),
-                eligibility.reasons(),
-                skillMatch.totalRequiredSkills(),
-                skillMatch.matchedSkillCount(),
-                skillMatch.matchedSkills(),
-                skillMatch.missingSkills(),
-                skillMatch.matchPercentage(),
-                score,
-                status,
-                List.copyOf(reasons)
-        );
-    }
-
-    private String determineStatus(
-            boolean eligible,
-            BigDecimal skillMatchPercentage,
-            boolean hasRequiredSkills
-    ) {
-        if (!hasRequiredSkills) {
-            return "INSUFFICIENT_SKILL_DATA";
-        }
-
-        if (!eligible) {
-            if (skillMatchPercentage.compareTo(
-                    STRONG_MATCH_THRESHOLD) >= 0) {
-                return "SKILL_MATCH_BUT_INELIGIBLE";
+            if (candidates.isEmpty()) {
+                continue;
             }
 
-            return "NOT_CURRENTLY_SUITABLE";
-        }
+            List<Long> ids = candidates.stream()
+                    .map(OpportunityRecommendationCandidate::id)
+                    .toList();
 
-        if (skillMatchPercentage.compareTo(
-                STRONG_MATCH_THRESHOLD) >= 0) {
-            return "RECOMMENDED";
-        }
+            Map<Long, List<OpportunityRequiredSkill>> skillsByOpportunity =
+                    new HashMap<>();
 
-        return "ELIGIBLE_NEEDS_SKILLS";
+            for (OpportunityRequiredSkill skill :
+                    opportunitySkillRepository
+                            .findRequiredSkillsForOpportunities(ids)) {
+                skillsByOpportunity
+                        .computeIfAbsent(
+                                skill.opportunityId(),
+                                ignored -> new ArrayList<>()
+                        )
+                        .add(skill);
+            }
+
+            for (OpportunityRecommendationCandidate candidate : candidates) {
+                ScoredCandidate result = scoreCandidate(
+                        candidate,
+                        skillsByOpportunity.getOrDefault(
+                                candidate.id(),
+                                List.of()
+                        ),
+                        completedSkillIds,
+                        student,
+                        now
+                );
+
+                if ("RECOMMENDED".equals(result.status())) {
+                    addTopResult(recommendations, result, ranking);
+                } else {
+                    addTopResult(alternatives, result, alternativeRanking);
+                }
+            }
+
+        } while (page.hasNext());
+
+        List<ScoredCandidate> sortedRecommendations =
+                recommendations.stream().sorted(ranking).toList();
+
+        List<ScoredCandidate> sortedAlternatives =
+                alternatives.stream().sorted(alternativeRanking).toList();
+
+        Set<Long> finalIds = new LinkedHashSet<>();
+
+        sortedRecommendations.forEach(
+                result -> finalIds.add(result.candidate().id())
+        );
+        sortedAlternatives.forEach(
+                result -> finalIds.add(result.candidate().id())
+        );
+
+        Map<Long, OpportunityResponse> fullDetails =
+                new HashMap<>();
+
+        opportunityService.getActiveOpportunitiesByIds(finalIds)
+                .forEach(opportunity ->
+                        fullDetails.put(opportunity.id(), opportunity)
+                );
+
+        List<OpportunityRecommendationResponse> finalRecommendations =
+                sortedRecommendations.stream()
+                        .filter(result -> fullDetails.containsKey(
+                                result.candidate().id()
+                        ))
+                        .map(result -> toResponse(
+                                result,
+                                fullDetails.get(result.candidate().id())
+                        ))
+                        .toList();
+
+        List<OpportunityRecommendationResponse> finalAlternatives =
+                sortedAlternatives.stream()
+                        .filter(result -> fullDetails.containsKey(
+                                result.candidate().id()
+                        ))
+                        .map(result -> toResponse(
+                                result,
+                                fullDetails.get(result.candidate().id())
+                        ))
+                        .toList();
+
+        return new OpportunityRecommendationFeedResponse(
+                finalRecommendations,
+                finalAlternatives
+        );
     }
 
-    private List<String> buildReasons(
-            OpportunityEligibilityResponse eligibility,
-            OpportunitySkillMatchResponse skillMatch,
-            boolean hasRequiredSkills
+    private ScoredCandidate scoreCandidate(
+            OpportunityRecommendationCandidate candidate,
+            List<OpportunityRequiredSkill> requiredSkills,
+            Set<Long> completedSkillIds,
+            Student student,
+            LocalDateTime now
     ) {
+        List<String> eligibilityReasons = new ArrayList<>();
+
+        if (student.getCgpa() == null && candidate.minCgpa() != null) {
+            eligibilityReasons.add("Update your CGPA to confirm eligibility");
+        } else if (candidate.minCgpa() != null
+                && student.getCgpa().compareTo(candidate.minCgpa()) < 0) {
+            eligibilityReasons.add(
+                    "Your CGPA does not meet the minimum requirement of "
+                            + candidate.minCgpa()
+            );
+        }
+
+        if (student.getGraduationYear() == null
+                && candidate.targetGradYear() != null) {
+            eligibilityReasons.add(
+                    "Update your graduation year to confirm eligibility"
+            );
+        } else if (candidate.targetGradYear() != null
+                && !candidate.targetGradYear().equals(
+                        student.getGraduationYear()
+                )) {
+            eligibilityReasons.add(
+                    "This opportunity targets graduation year "
+                            + candidate.targetGradYear()
+            );
+        }
+
+        if (candidate.deadline() != null
+                && !candidate.deadline().isAfter(now)) {
+            eligibilityReasons.add("The application deadline has passed");
+        }
+
+        boolean eligible = eligibilityReasons.isEmpty();
+
+        List<String> matchedSkills = new ArrayList<>();
+        List<String> missingSkills = new ArrayList<>();
+
+        for (OpportunityRequiredSkill skill : requiredSkills) {
+            if (completedSkillIds.contains(skill.skillId())) {
+                matchedSkills.add(skill.skillName());
+            } else {
+                missingSkills.add(skill.skillName());
+            }
+        }
+
+        int total = requiredSkills.size();
+        int matched = matchedSkills.size();
+
+        BigDecimal percentage = total == 0
+                ? BigDecimal.ZERO.setScale(2)
+                : BigDecimal.valueOf(matched)
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(
+                                BigDecimal.valueOf(total),
+                                2,
+                                RoundingMode.HALF_UP
+                        );
+
+        boolean hasRequiredSkills = total > 0;
+
+        String status = determineStatus(
+                eligible,
+                percentage,
+                hasRequiredSkills
+        );
+
         List<String> reasons = new ArrayList<>();
 
-        if (!eligibility.eligible()) {
-            reasons.add("Not recommended because eligibility requirements are not met.");
-
-            reasons.addAll(eligibility.reasons());
+        if (!eligible) {
+            reasons.add(
+                    "Not recommended because eligibility requirements are not met."
+            );
+            reasons.addAll(eligibilityReasons);
         } else {
             reasons.add("Eligibility requirements are satisfied.");
         }
@@ -178,41 +290,109 @@ public class OpportunityRecommendationService {
             reasons.add(
                     "No required skills are configured; skill-based ranking is unavailable."
             );
+        } else {
+            reasons.add(
+                    "Completed " + matched + " of " + total
+                            + " required skills."
+            );
+            reasons.add("Skill-match percentage: " + percentage + "%.");
 
-            return reasons;
+            if (!missingSkills.isEmpty()) {
+                reasons.add(
+                        "Skills to develop: "
+                                + String.join(", ", missingSkills) + "."
+                );
+            }
+
+            if (eligible && percentage.compareTo(
+                    STRONG_MATCH_THRESHOLD) >= 0) {
+                reasons.add(
+                        "Ranked as recommended because eligibility is satisfied and skill match is at least 70%."
+                );
+            } else if (eligible) {
+                reasons.add(
+                        "Eligible, but completing more required skills may improve the match."
+                );
+            }
         }
 
-        reasons.add(
-                "Completed " + skillMatch.matchedSkillCount()
-                        + " of " + skillMatch.totalRequiredSkills()
-                        + " required skills."
+        return new ScoredCandidate(
+                candidate,
+                eligible,
+                List.copyOf(eligibilityReasons),
+                total,
+                matched,
+                List.copyOf(matchedSkills),
+                List.copyOf(missingSkills),
+                percentage,
+                status,
+                List.copyOf(reasons)
         );
+    }
 
-        reasons.add(
-                "Skill-match percentage: "
-                        + skillMatch.matchPercentage() + "%."
+    private String determineStatus(
+            boolean eligible,
+            BigDecimal percentage,
+            boolean hasRequiredSkills
+    ) {
+        if (!hasRequiredSkills) {
+            return "INSUFFICIENT_SKILL_DATA";
+        }
+
+        if (!eligible) {
+            return percentage.compareTo(STRONG_MATCH_THRESHOLD) >= 0
+                    ? "SKILL_MATCH_BUT_INELIGIBLE"
+                    : "NOT_CURRENTLY_SUITABLE";
+        }
+
+        return percentage.compareTo(STRONG_MATCH_THRESHOLD) >= 0
+                ? "RECOMMENDED"
+                : "ELIGIBLE_NEEDS_SKILLS";
+    }
+
+    private void addTopResult(
+            PriorityQueue<ScoredCandidate> queue,
+            ScoredCandidate candidate,
+            Comparator<ScoredCandidate> ranking
+    ) {
+        if (queue.size() < MAX_RESULTS) {
+            queue.add(candidate);
+        } else if (ranking.compare(candidate, queue.peek()) < 0) {
+            queue.poll();
+            queue.add(candidate);
+        }
+    }
+
+    private OpportunityRecommendationResponse toResponse(
+            ScoredCandidate result,
+            OpportunityResponse opportunity
+    ) {
+        return new OpportunityRecommendationResponse(
+                opportunity,
+                result.eligible(),
+                result.eligibilityReasons(),
+                result.totalSkills(),
+                result.matchedCount(),
+                result.matchedSkills(),
+                result.missingSkills(),
+                result.percentage(),
+                result.percentage().setScale(2, RoundingMode.HALF_UP),
+                result.status(),
+                result.reasons()
         );
+    }
 
-        if (!skillMatch.missingSkills().isEmpty()) {
-            reasons.add(
-                    "Skills to develop: "
-                            + String.join(", ", skillMatch.missingSkills())
-                            + "."
-            );
-        }
-
-        if (eligibility.eligible()
-                && skillMatch.matchPercentage().compareTo(
-                        STRONG_MATCH_THRESHOLD) >= 0) {
-            reasons.add(
-                    "Ranked as recommended because eligibility is satisfied and skill match is at least 70%."
-            );
-        } else if (eligibility.eligible()) {
-            reasons.add(
-                    "Eligible, but completing more required skills may improve the match."
-            );
-        }
-
-        return reasons;
+    private record ScoredCandidate(
+            OpportunityRecommendationCandidate candidate,
+            boolean eligible,
+            List<String> eligibilityReasons,
+            int totalSkills,
+            int matchedCount,
+            List<String> matchedSkills,
+            List<String> missingSkills,
+            BigDecimal percentage,
+            String status,
+            List<String> reasons
+    ) {
     }
 }

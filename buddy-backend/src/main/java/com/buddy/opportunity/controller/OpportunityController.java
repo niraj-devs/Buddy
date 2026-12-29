@@ -3,6 +3,7 @@ package com.buddy.opportunity.controller;
 import com.buddy.opportunity.dto.OpportunityEligibilityResponse;
 import com.buddy.opportunity.dto.OpportunityRecommendationFeedResponse;
 import com.buddy.opportunity.dto.OpportunityResponse;
+import com.buddy.opportunity.dto.OpportunitySummaryResponse;
 import com.buddy.opportunity.dto.OpportunitySkillMatchResponse;
 import com.buddy.opportunity.service.OpportunityEligibilityService;
 import com.buddy.opportunity.service.OpportunityRecommendationService;
@@ -10,6 +11,7 @@ import com.buddy.opportunity.service.OpportunityService;
 import com.buddy.opportunity.service.OpportunitySkillMatchService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -37,7 +39,7 @@ public class OpportunityController {
     }
 
     @GetMapping
-    public List<OpportunityResponse> getOpportunities(
+    public Page<OpportunitySummaryResponse> getOpportunities(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String location,
             @RequestParam(required = false) String workMode,
@@ -48,18 +50,20 @@ public class OpportunityController {
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             LocalDateTime deadlineTo,
-            @RequestParam(required = false) Long skillId
+            @RequestParam(required = false) Long skillId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "24") int size
     ) {
-        if (source != null && !source.isBlank()) {
-            return opportunityService.getActiveOpportunitiesBySource(source);
-        }
-        return opportunityService.searchActiveOpportunities(
+        return opportunityService.searchActiveOpportunitySummaries(
                 type,
                 location,
                 workMode,
+                source,
                 deadlineFrom,
                 deadlineTo,
-                skillId
+                skillId,
+                page,
+                size
         );
     }
 
