@@ -44,6 +44,9 @@ function AdminOpportunityManagement() {
     const [form, setForm] = useState(emptyForm)
     const [selectedSkills, setSelectedSkills] = useState({})
     const [search, setSearch] = useState('')
+    const [currentPage, setCurrentPage] = useState(0)
+    const [totalElements, setTotalElements] = useState(0)
+    const [totalPages, setTotalPages] = useState(0)
     const [syncing, setSyncing] = useState(false)
 
     const loadData = useCallback(async () => {
@@ -52,18 +55,20 @@ function AdminOpportunityManagement() {
 
         try {
             const [opportunityData, skillData] = await Promise.all([
-                getAdminOpportunities(),
+                getAdminOpportunities(currentPage, 50, search),
                 getAdminSkills(),
             ])
 
-            setOpportunities(opportunityData || [])
+            setOpportunities(opportunityData?.content || [])
+            setTotalElements(opportunityData?.totalElements || 0)
+            setTotalPages(opportunityData?.totalPages || 0)
             setSkills(skillData || [])
         } catch (e) {
             setError(e.message)
         } finally {
             setLoading(false)
         }
-    }, [])
+    }, [currentPage, search])
 
     useEffect(() => {
         loadData()
@@ -231,14 +236,7 @@ function AdminOpportunityManagement() {
             setSyncing(false)
         }
     }
-    const filteredOpportunities = opportunities.filter(opportunity => {
-        const query = search.trim().toLowerCase()
-
-        return !query ||
-            opportunity.title?.toLowerCase().includes(query) ||
-            opportunity.organization?.toLowerCase().includes(query) ||
-            opportunity.opportunityType?.toLowerCase().includes(query)
-    })
+    const filteredOpportunities = opportunities
 
 
     return (
@@ -275,16 +273,16 @@ function AdminOpportunityManagement() {
 
             <section className="admin-opportunities-summary">
                 <div>
-                    <strong>{opportunities.length}</strong>
-                    <span>Total opportunities</span>
+                    <strong>{totalElements}</strong>
+                    <span>Total matching opportunities</span>
                 </div>
                 <div>
                     <strong>{opportunities.filter(item => item.active).length}</strong>
-                    <span>Active</span>
+                    <span>Active on page</span>
                 </div>
                 <div>
                     <strong>{opportunities.filter(item => !item.active).length}</strong>
-                    <span>Inactive</span>
+                    <span>Inactive on page</span>
                 </div>
                 <div>
                     <strong>{skills.length}</strong>
@@ -300,7 +298,7 @@ function AdminOpportunityManagement() {
                     </div>
                     <input
                         value={search}
-                        onChange={event => setSearch(event.target.value)}
+                        onChange={event => { setSearch(event.target.value); setCurrentPage(0) }}
                         placeholder="Search opportunities..."
                         aria-label="Search opportunities"
                     />
@@ -330,7 +328,7 @@ function AdminOpportunityManagement() {
                                             <span>{opportunity.organization}</span>
                                         </td>
                                         <td>{opportunity.opportunityType}</td>
-                                        <td>{opportunity.workMode || '—'}</td>
+                                        <td>{opportunity.workMode || '-'}</td>
                                         <td>
                                             <span className={`admin-opportunities-status ${opportunity.active ? 'active' : 'inactive'}`}>
                                                 {opportunity.active ? 'Active' : 'Inactive'}
@@ -358,6 +356,25 @@ function AdminOpportunityManagement() {
                         </table>
                     </div>
                 )}
+                <div className="admin-opportunities-pagination">
+                    <button
+                        type="button"
+                        disabled={loading || currentPage === 0}
+                        onClick={() => setCurrentPage(page => page - 1)}
+                    >
+                        Previous
+                    </button>
+                    <span>
+                        Page {totalPages === 0 ? 0 : currentPage + 1} of {totalPages}
+                    </span>
+                    <button
+                        type="button"
+                        disabled={loading || currentPage + 1 >= totalPages}
+                        onClick={() => setCurrentPage(page => page + 1)}
+                    >
+                        Next
+                    </button>
+                </div>
             </section>
 
             {editorOpen && (

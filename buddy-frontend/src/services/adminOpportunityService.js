@@ -31,8 +31,18 @@ async function adminOpportunityRequest(path = '', options = {}) {
     return data
 }
 
-export const getAdminOpportunities = () =>
-    adminOpportunityRequest()
+export const getAdminOpportunities = (page = 0, size = 50, search = '') => {
+    const params = new URLSearchParams({
+        page: String(page),
+        size: String(size),
+    })
+
+    if (search.trim()) {
+        params.set('search', search.trim())
+    }
+
+    return adminOpportunityRequest(`?${params.toString()}`)
+}
 
 export const createAdminOpportunity = (data) =>
     adminOpportunityRequest('', {

@@ -6,7 +6,8 @@ import com.buddy.opportunity.entity.Opportunity;
 import com.buddy.opportunity.repository.OpportunityRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -39,12 +40,17 @@ public class AdminOpportunityService {
     }
 
     @Transactional(readOnly = true)
-    public java.util.List<OpportunityResponse> getAllOpportunities() {
+    public Page<OpportunityResponse> getAllOpportunities(
+            String search,
+            Pageable pageable
+    ) {
+        String normalizedSearch = search == null || search.isBlank()
+                ? null
+                : search.trim();
+
         return opportunityRepository
-                .findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
-                .stream()
-                .map(this::toResponse)
-                .toList();
+                .searchAdminOpportunities(normalizedSearch, pageable)
+                .map(this::toResponse);
     }
 
     @Transactional

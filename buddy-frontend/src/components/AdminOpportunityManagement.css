@@ -380,3 +380,22 @@
         flex-direction: column;
     }
 }
+.admin-opportunities-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.admin-opportunities-pagination button {
+    padding: 8px 16px;
+    border: 1px solid var(--border-color, #d1d5db);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.admin-opportunities-pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
