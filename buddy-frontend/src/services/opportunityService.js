@@ -46,7 +46,7 @@ async function apiRequest(url, options = {}) {
     return data
 }
 
-export function getOpportunities(filters = {}, signal) {
+export function getOpportunities(filters = {}, signal, page = 0, size = 24) {
     // Preserve compatibility with the previous getOpportunities(type, signal) call.
     if (typeof filters === 'string') {
         filters = { type: filters }
@@ -61,6 +61,7 @@ export function getOpportunities(filters = {}, signal) {
         'deadlineFrom',
         'deadlineTo',
         'skillId',
+        'source',
     ]
 
     supportedFilters.forEach((key) => {
@@ -75,6 +76,9 @@ export function getOpportunities(filters = {}, signal) {
             params.set(key, value)
         }
     })
+
+    params.set('page', page)
+    params.set('size', size)
 
     const query = params.toString()
 

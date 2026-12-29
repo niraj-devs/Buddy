@@ -27,6 +27,9 @@ const INITIAL_FILTERS = {
 
 function Opportunities() {
     const [opportunities, setOpportunities] = useState([])
+    const [currentPage, setCurrentPage] = useState(0)
+    const [totalPages, setTotalPages] = useState(0)
+    const [totalElements, setTotalElements] = useState(0)
     const [recommendations, setRecommendations] = useState([])
     const [alternatives, setAlternatives] = useState([])
     const [filter, setFilter] = useState('ALL')
@@ -52,40 +55,34 @@ function Opportunities() {
             }
 
             try {
-                const [allResult, recommendationResult] = await Promise.allSettled([
-                    getOpportunities(filters, controller.signal),
-                    filter === 'ALL' && !hasAdvancedFilters
-                        ? getOpportunityRecommendations(controller.signal)
-                        : Promise.resolve(null),
-                ])
+                const result = await getOpportunities(
+                    filters,
+                    controller.signal,
+                    currentPage,
+                    24
+                )
 
                 if (controller.signal.aborted) return
 
-                if (allResult.status === 'fulfilled') {
-                    setOpportunities(Array.isArray(allResult.value) ? allResult.value : [])
-                } else {
-                    throw allResult.reason
-                }
+                setOpportunities(Array.isArray(result?.content) ? result.content : [])
+                setTotalPages(result?.totalPages || 0)
+                setTotalElements(result?.totalElements || 0)
 
-                if (recommendationResult.status === 'fulfilled' && recommendationResult.value) {
-                    setRecommendations(recommendationResult.value.recommendations || [])
-                    setAlternatives(recommendationResult.value.alternatives || [])
-                    setRecommendationError('')
-                } else if (recommendationResult.status === 'rejected') {
-                    setRecommendations([])
-                    setAlternatives([])
-                    setRecommendationError(
-                        recommendationResult.reason?.message ||
-                        'Personalized recommendations are currently unavailable.'
-                    )
-                } else {
-                    setRecommendations([])
-                    setAlternatives([])
-                    setRecommendationError('')
-                }
+                // Recommendations are temporarily paused until their
+                // unbounded database processing is optimized.
+                setRecommendations([])
+                setAlternatives([])
+                setRecommendationError(
+                    filter === 'ALL' && !hasAdvancedFilters
+                        ? 'Personalized recommendations are temporarily unavailable while we optimize loading.'
+                        : ''
+                )
             } catch (err) {
                 if (!controller.signal.aborted) {
                     setError(err.message || 'Unable to load opportunities.')
+                    setOpportunities([])
+                    setTotalPages(0)
+                    setTotalElements(0)
                 }
             } finally {
                 if (!controller.signal.aborted) setLoading(false)
@@ -94,7 +91,7 @@ function Opportunities() {
 
         loadOpportunities()
         return () => controller.abort()
-    }, [filter, appliedFilters, hasAdvancedFilters])
+    }, [filter, appliedFilters, hasAdvancedFilters, currentPage])
 
     const recommendationMap = useMemo(() => {
         const map = new Map()
@@ -124,10 +121,12 @@ function Opportunities() {
         }
 
         setSelectedId(null)
+        setCurrentPage(0)
         setAppliedFilters({ ...draftFilters })
     }
 
     const clearFilters = () => {
+        setCurrentPage(0)
         setDraftFilters({ ...INITIAL_FILTERS })
         setAppliedFilters({ ...INITIAL_FILTERS })
         setSelectedId(null)
@@ -193,6 +192,7 @@ function Opportunities() {
                             className={filter === type ? 'active' : ''}
                             onClick={() => {
                                 setSelectedId(null)
+                                setCurrentPage(0)
                                 setFilter(type)
                             }}
                         >
@@ -294,6 +294,32 @@ function Opportunities() {
                         />
                     ))}
                 </div>
+
+                {!loading && !error && totalPages > 1 && (
+                    <div className="opportunity-pagination">
+                        <button
+                            type="button"
+                            disabled={currentPage === 0}
+                            onClick={() => setCurrentPage(page => Math.max(0, page - 1))}
+                        >
+                            Previous
+                        </button>
+
+                        <span>
+                            Page {currentPage + 1} of {totalPages}
+                            {' · '}
+                            {totalElements.toLocaleString()} opportunities
+                        </span>
+
+                        <button
+                            type="button"
+                            disabled={currentPage >= totalPages - 1}
+                            onClick={() => setCurrentPage(page => Math.min(totalPages - 1, page + 1))}
+                        >
+                            Next
+                        </button>
+                    </div>
+                )}
             </section>
 
             {selectedId && (

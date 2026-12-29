@@ -1,4 +1,4 @@
-﻿import './Opportunities.css'
+import './Opportunities.css'
 
 function OpportunityCard({ opportunity, recommendation, onSelect, selected }) {
     const match = recommendation?.skillMatchPercentage
