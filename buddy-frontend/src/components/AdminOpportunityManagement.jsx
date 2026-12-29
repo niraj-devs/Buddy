@@ -277,11 +277,11 @@ function AdminOpportunityManagement() {
                     <span>Total matching opportunities</span>
                 </div>
                 <div>
-                    <strong>{opportunities.filter(item => item.active).length}</strong>
+                    <strong>{Array.isArray(opportunities) ? opportunities.filter(item => item.active).length : 0}</strong>
                     <span>Active on page</span>
                 </div>
                 <div>
-                    <strong>{opportunities.filter(item => !item.active).length}</strong>
+                    <strong>{Array.isArray(opportunities) ? opportunities.filter(item => !item.active).length : 0}</strong>
                     <span>Inactive on page</span>
                 </div>
                 <div>
