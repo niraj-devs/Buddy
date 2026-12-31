@@ -11,7 +11,7 @@ A full-stack platform that brings academic organization, learning progress, care
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://www.oracle.com/java/)
 [![Docker](https://img.shields.io/badge/Containerized-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
-**[Open the application](https://buddy-frontend-xmod.onrender.com/) Â· [View source code](https://github.com/niraj-devs/Buddy)**
+**[Open the application](https://buddy-frontend-xmod.onrender.com/) · [View source code](https://github.com/niraj-devs/Buddy)**
 
 </div>
 
@@ -66,16 +66,16 @@ Buddy models academic content as a hierarchy:
 
 ```text
 College
-â””â”€â”€ Branch
-    â””â”€â”€ Semester
-        â”œâ”€â”€ Section
-        â””â”€â”€ Subject
-            â””â”€â”€ Unit
-                â””â”€â”€ Topic
-                    â”œâ”€â”€ Prerequisites
-                    â”œâ”€â”€ Learning resources
-                    â”œâ”€â”€ Questions / previous-year-question details
-                    â””â”€â”€ Student progress
+└── Branch
+    └── Semester
+        ├── Section
+        └── Subject
+            └── Unit
+                └── Topic
+                    ├── Prerequisites
+                    ├── Learning resources
+                    ├── Questions / previous-year-question details
+                    └── Student progress
 ```
 
 Students can browse the academic structure, access topic resources and question-bank files allocated to them, and record progress. Topic prerequisites are represented in the domain model and exposed through academic/progress APIs.
@@ -137,7 +137,7 @@ Administrative APIs cover academic hierarchy and content, question-bank file all
 
 ## Architecture
 
-Buddy is separated into a React client and a Spring Boot REST API. The backend uses feature-oriented packages and a Controllerâ€“Serviceâ€“Repository structure. The frontend communicates with the backend through API service modules. In the local Docker Compose topology, Nginx serves the built React application and proxies `/api` requests to the backend service; the backend connects to the MySQL service.
+Buddy is separated into a React client and a Spring Boot REST API. The backend uses feature-oriented packages and a Controller–Service–Repository structure. The frontend communicates with the backend through API service modules. In the local Docker Compose topology, Nginx serves the built React application and proxies `/api` requests to the backend service; the backend connects to the MySQL service.
 
 ```mermaid
 flowchart TB
@@ -197,13 +197,13 @@ The typical request path is:
 
 ```text
 HTTP request
-   â†“
-Controller  â€” maps the endpoint and request/response DTOs
-   â†“
-Service     â€” applies business rules and transaction boundaries
-   â†“
-Repository  â€” performs persistence operations
-   â†“
+   ↓
+Controller  — maps the endpoint and request/response DTOs
+   ↓
+Service     — applies business rules and transaction boundaries
+   ↓
+Repository  — performs persistence operations
+   ↓
 Relational database
 ```
 
@@ -279,8 +279,8 @@ The repository includes a root `compose.yaml`, a frontend Dockerfile using a Nod
 
 The Compose configuration references these files:
 
-- `buddy-backend/.env.mysql` â€” MySQL container environment, including `MYSQL_ROOT_PASSWORD`.
-- `buddy-backend/.env.backend` â€” backend environment, including `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET`.
+- `buddy-backend/.env.mysql` — MySQL container environment, including `MYSQL_ROOT_PASSWORD`.
+- `buddy-backend/.env.backend` — backend environment, including `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET`.
 
 Create the files locally with values appropriate for your machine. Do not paste production credentials into documentation or commit these files. The backend environment must use the Compose database hostname `db` and database name `buddy_db` (Compose sets `SPRING_DATASOURCE_URL` to `jdbc:mysql://db:3306/buddy_db`).
 
@@ -482,31 +482,31 @@ The supplied source archive did not preserve all original relative directory pat
 
 ```text
 Buddy/
-â”œâ”€â”€ buddy-backend/
-â”‚   â”œâ”€â”€ pom.xml
-â”‚   â””â”€â”€ src/
-â”‚       â”œâ”€â”€ main/
-â”‚       â”‚   â”œâ”€â”€ java/com/buddy/
-â”‚       â”‚   â”‚   â”œâ”€â”€ academic/       # Academic content, progress, question bank, R23 import
-â”‚       â”‚   â”‚   â”œâ”€â”€ auth/           # Authentication, JWT, refresh/revocation
-â”‚       â”‚   â”‚   â”œâ”€â”€ config/         # Security and application configuration
-â”‚       â”‚   â”‚   â”œâ”€â”€ dashboard/      # Student dashboard
-â”‚       â”‚   â”‚   â”œâ”€â”€ development/    # Career paths, roadmaps, skills, projects, evidence
-â”‚       â”‚   â”‚   â”œâ”€â”€ opportunity/    # Listings, matching, recommendations, provider sync
-â”‚       â”‚   â”‚   â”œâ”€â”€ planning/       # Goals, milestones, tasks, revisions
-â”‚       â”‚   â”‚   â””â”€â”€ student/        # Student profile and administration
-â”‚       â”‚   â””â”€â”€ resources/db/migration/  # Flyway SQL migrations
-â”‚       â””â”€â”€ test/                  # Backend automated tests
-â”œâ”€â”€ buddy-frontend/
-â”‚   â”œâ”€â”€ src/
-â”‚   â”‚   â”œâ”€â”€ components/            # Reusable UI components
-â”‚   â”‚   â”œâ”€â”€ pages/                 # Application screens and workspaces
-â”‚   â”‚   â””â”€â”€ services/              # API service modules
-â”‚   â”œâ”€â”€ Dockerfile
-â”‚   â”œâ”€â”€ nginx.conf
-â”‚   â””â”€â”€ package.json
-â”œâ”€â”€ compose.yaml
-â””â”€â”€ README.md
+├── buddy-backend/
+│   ├── pom.xml
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/buddy/
+│       │   │   ├── academic/       # Academic content, progress, question bank, R23 import
+│       │   │   ├── auth/           # Authentication, JWT, refresh/revocation
+│       │   │   ├── config/         # Security and application configuration
+│       │   │   ├── dashboard/      # Student dashboard
+│       │   │   ├── development/    # Career paths, roadmaps, skills, projects, evidence
+│       │   │   ├── opportunity/    # Listings, matching, recommendations, provider sync
+│       │   │   ├── planning/       # Goals, milestones, tasks, revisions
+│       │   │   └── student/        # Student profile and administration
+│       │   └── resources/db/migration/  # Flyway SQL migrations
+│       └── test/                  # Backend automated tests
+├── buddy-frontend/
+│   ├── src/
+│   │   ├── components/            # Reusable UI components
+│   │   ├── pages/                 # Application screens and workspaces
+│   │   └── services/              # API service modules
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   └── package.json
+├── compose.yaml
+└── README.md
 ```
 
 ## Roadmap
@@ -543,6 +543,6 @@ Computer Science and Engineering
 
 <div align="center">
 
-**Buddy â€” Organize academics. Build skills. Discover opportunities.**
+**Buddy — Organize academics. Build skills. Discover opportunities.**
 
 </div>
